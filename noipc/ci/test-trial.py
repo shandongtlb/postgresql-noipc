@@ -12,21 +12,33 @@ sys.path.insert(0, str(packaging))
 import update
 
 class TrialTests(unittest.TestCase):
-    def test_retry_only_upstream_fetch(self):
+    def test_upstream_recovery(self):
         failed = subprocess.CalledProcessError(128, 'git fetch')
+        branch = 'refs/heads/REL_18_STABLE'
+        dst = 'refs/remotes/upstream/REL_18_STABLE'
+        tag = 'refs/tags/REL_18_7'
+        oid = 'a' * 40
         with patch.object(update, 'run', side_effect=[failed, None]) as run, patch.object(update.time, 'sleep') as sleep:
-            update.fetch_upstream('/repo', 'tag', 'REL_18_7')
-            expected = ['git', '-C', '/repo', 'fetch', '--no-tags', 'upstream', 'tag', 'REL_18_7']
+            update.fetch_upstream('/repo', tag, tag)
+            expected = ['git', '-C', '/repo', 'fetch', '--no-tags', 'upstream', f'{tag}:{tag}']
             self.assertEqual([args.args[0] for args in run.call_args_list], [expected, expected])
             sleep.assert_called_once_with(5)
-        with patch.object(update, 'run', side_effect=failed) as run, patch.object(update.time, 'sleep') as sleep:
-            with self.assertRaises(subprocess.CalledProcessError):
-                update.fetch_upstream('/repo', 'REL_18_STABLE')
-            self.assertEqual(run.call_count, 3)
-            self.assertEqual([args.args[0] for args in sleep.call_args_list], [5, 20])
+        for src, target, force in ((branch, dst, '+'), (tag, tag, '')):
+            with (patch.object(update, 'run', side_effect=[failed, failed, None]) as run,
+                  patch.object(update.time, 'sleep'),
+                  patch.object(update, 'output', side_effect=[f'{oid}\t{src}', oid]) as output):
+                update.fetch_upstream('/repo', src, target)
+                self.assertEqual(output.call_args_list[0].args[0][-2:], ['upstream', src])
+                self.assertEqual(run.call_args.args[0][-2:], [update.PG_MIRROR, f'{force}{oid}:{target}'])
+        for record, actual in [('invalid', oid), (f'{oid}\t{tag}', oid), (f'{oid}\t{branch}', 'b'*40)]:
+            with (patch.object(update, 'run', side_effect=[failed, failed, None]),
+                  patch.object(update.time, 'sleep'),
+                  patch.object(update, 'output', side_effect=[record, actual]),
+                  self.assertRaises(RuntimeError)):
+                update.fetch_upstream('/repo', branch, dst)
         with patch.object(update, 'run', side_effect=subprocess.CalledProcessError(1, 'git fetch')) as run:
             with self.assertRaises(subprocess.CalledProcessError):
-                update.fetch_upstream('/repo', 'REL_18_STABLE')
+                update.fetch_upstream('/repo', branch, dst)
             run.assert_called_once()
 
     def test_isolated_signer(self):

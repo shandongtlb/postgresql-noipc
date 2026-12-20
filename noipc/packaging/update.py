@@ -24,21 +24,34 @@ def run(argv,**kw):
     print('+ '+' '.join(map(str,argv)),flush=True)
     return subprocess.run(list(map(str,argv)),check=True,**kw)
 
-def fetch_upstream(repo, *refs):
-    # Limit retries to read-only upstream fetches. Never retry a publish or
-    # bypass the release tag, ancestry and archive checks on failure.
-    command = ['git', '-C', repo, 'fetch', '--no-tags', 'upstream', *refs]
-    delays = (5, 20)
-    for attempt in range(len(delays) + 1):
+PG_MIRROR = 'https://github.com/postgres/postgres.git'
+
+def fetch_upstream(repo, source, destination):
+    """Fetch an upstream ref. On transport errors use only its verified object ID."""
+    git = ['git', '-C', repo]
+    # Tags must never be replaced. The stable branch is a tracking ref.
+    force = '+' if destination.startswith('refs/remotes/upstream/') else ''
+    for attempt in range(2):
         try:
-            run(command)
+            run(git + ['fetch', '--no-tags', 'upstream', f'{force}{source}:{destination}'])
             return
         except subprocess.CalledProcessError as exc:
-            if attempt == len(delays) or exc.returncode != 128:
+            if exc.returncode != 128:
                 raise
-            delay = delays[attempt]
-            print(f'Upstream fetch failed. Retrying in {delay}s.', flush=True)
-            time.sleep(delay)
+            if attempt == 0:
+                print('Upstream fetch interrupted. Retrying in 5s.', flush=True)
+                time.sleep(5)
+    # Do not trust a mirror tip or silently accept stale local refs. Ask the
+    # configured upstream for the exact ID, even when pack transfer failed.
+    record = output(git + ['ls-remote', '--exit-code', '--refs', 'upstream', source])
+    match = re.fullmatch(r'([0-9a-f]{40})\t' + re.escape(source), record)
+    if not match:
+        raise RuntimeError(f'Cannot verify upstream ref {source}')
+    oid = match.group(1)
+    print(f'Fetching verified upstream object {oid} from the PostgreSQL mirror', flush=True)
+    run(git + ['fetch', '--no-tags', PG_MIRROR, f'{force}{oid}:{destination}'])
+    if output(git + ['rev-parse', '--verify', destination]) != oid:
+        raise RuntimeError('Upstream object ID mismatch')
 
 def output(argv,**kw):
     return subprocess.check_output(list(map(str,argv)),text=True,**kw).strip()
@@ -186,13 +199,13 @@ def main():
             run(['git','-C',repo,'fetch','origin','main'])
             start=output(['git','-C',repo,'rev-parse','origin/main'])
             apt_ref=output(['git','-C',repo,'ls-remote','--heads','origin','apt']).split()[0]
-        fetch_upstream(repo, '+refs/heads/REL_18_STABLE:refs/remotes/upstream/REL_18_STABLE')
+        fetch_upstream(repo, 'refs/heads/REL_18_STABLE', 'refs/remotes/upstream/REL_18_STABLE')
         manifest=json.loads(output(['git','-C',repo,'show',f'{start}:noipc/packaging/manifest.json']))
         previous=json.loads(output(['git','-C',repo,'show',f'{start}:noipc/packaging/published.json']))
         official=discover(root)
         tag='REL_'+official['upstream_version'].replace('.','_')
         if subprocess.run(['git','-C',repo,'rev-parse','--verify',f'refs/tags/{tag}'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode:
-            fetch_upstream(repo, 'tag', tag)
+            fetch_upstream(repo, f'refs/tags/{tag}', f'refs/tags/{tag}')
         run(['git','-C',repo,'merge-base','--is-ancestor',tag,'upstream/REL_18_STABLE'])
         work=state/'worktree'
         if work.exists(): run(['git','-C',repo,'worktree','remove','--force',work])

@@ -3,7 +3,7 @@
 后续 AI 或新维护者请先读仓库根目录的 [AGENTS.md](../../AGENTS.md)，其中列出了
 目录用途、接手检查、发布约束和 APT 元数据位置；本文提供完整操作步骤。
 
-适用范围：运行 systemd 的 Kali NetHunter **arm64 chroot**，内核没有 CONFIG_SYSVIPC。当前构建采用 Kali rolling 的完整运行功能，glibc 至少 2.43。PostgreSQL 本身的版本跟随官方（当前 18.6），包名、路径和服务沿用发行版规范；Debian 包修订号使用 `+noipcN`，让标准 APT 能识别每次重编译。包另带 `Postgresql-Noipc: yes` 标记。
+适用范围：运行 systemd 的 Kali NetHunter **arm64 chroot**，内核没有 CONFIG_SYSVIPC。当前构建采用 Kali rolling 的完整运行功能，glibc 至少 2.43。PostgreSQL 本身的版本跟随 Kali 中已正式发布的 PostgreSQL 18 维护版本，包名、路径和服务沿用发行版规范；Debian 包修订号使用 `+noipcN`，让标准 APT 能识别每次重编译。包另带 `Postgresql-Noipc: yes` 标记。
 
 ## 手机添加软件源与首次安装
 
@@ -30,7 +30,7 @@ runuser -u postgres -- psql
 
 添加源后，已安装的官方包、此前使用官方完整包版本的 NoIPC 构建，以及后续重编译都通过 `apt update && apt dist-upgrade` 切换/更新；不需要专用升级命令。从未安装过 PostgreSQL 的系统仍需执行一次 `apt install postgresql postgresql-client`。
 
-当前服务端包为 **18.6-3+noipc2**，标准元包为 **18+293+noipc2**，PostgreSQL 的上游版本仍为 **18.6**。每次发布递增全局 `noipc_revision`；即使官方源码版本不变，也会产生 `+noipc3`、`+noipc4` 等新包版本。元包同样递增，避免被 APT 视为已更新而漏掉新构建。源配置辅助包使用独立日期修订。
+用 [published.json](published.json) 核对当前版本。`noipc_binary_version` 记录服务端版本，`noipc_metapackage_version` 记录元包版本。每次发布递增全局 `noipc_revision`；即使官方源码版本不变，也会产生 `+noipc3`、`+noipc4` 等新包版本。元包同样递增，避免被 APT 视为已更新而漏掉新构建。源配置辅助包使用独立日期修订。
 
 早期试验元包曾使用 `18+noipc1`，迁移时 APT 可能显示元包降级；普通交互式 `apt dist-upgrade` 按本源优先级处理，确认清单即可。若用 `-y` 自动确认这一次旧元包迁移，需要按 APT 规则加 `--allow-downgrades`。旧的 `postgresql-noipc-upgrade` 只作为手动恢复工具保留，日常不使用。
 
@@ -177,6 +177,13 @@ systemctl disable --now postgresql-noipc-update.timer
   引导包、测试记录和源码历史，按原规则原子更新 main 和 apt。签名机没有推送权限，
   发布机拿不到私钥。中间产物限两天，正式手机源仍为 apt 分支。
 
+### 上游下载失败时的处理
+
+更新脚本只拉取 PostgreSQL 18 稳定分支和所需正式标签。若传输返回 128，等待 5 秒再试一次。
+仍然失败时，先从已配置的上游读取该引用的精确对象 ID，再向 PostgreSQL 的 GitHub 镜像请求同一对象。
+无法取得可信 ID、镜像没有该对象或结果不一致都会中止。标签不覆盖，仍检查版本、标签祖先关系和 Kali 已签名的索引。
+发布推送不会自动重试。遇到并发冲突要重新核对 main 和 apt。
+
 ### 在原机构建目录检查及配置
 
 1. 先保留原机、可恢复的离线加密备份和当前服务。不要在聊天中发送 SSH、GPG 私钥或口令。
@@ -191,7 +198,7 @@ systemctl disable --now postgresql-noipc-update.timer
    暂停原机 timer 并确认 service 已结束。先手动运行一次 main 的 publish。
    核对 main 的 published.json、apt 的签名和手机上 `apt update`、`apt-cache policy postgresql-18`。
 4. 首发成功后用 `gh variable set NOIPC_AUTO_PUBLISH --repo shandongtlb/postgresql-noipc --body true`
-   打开每日 03:33 UTC 检查。未设或非 true 时计划任务跳过。上游和配方没变化时仅检查。
+   打开每日 03:33 UTC 检查。也可在 GitHub 的 Settings → Secrets and variables → Actions → Variables 添加同名仓库变量。未设或非 true 时计划任务跳过。上游和配方没变化时仅检查。
    退回原机时先将变量改为 false，等待在途任务结束，让原机快进到最新 main 并验证密钥，再恢复 timer。
 
 Kali 某些快照已自带 libpq5 19，而本项目提供的是 18 系列。
@@ -221,7 +228,7 @@ git fetch upstream
 
 `8404657F5B03D8A975D4572BD95D2C6AD8196DBD`
 
-私钥只保留在构建机，不进入 Git、公开软件源或手机包。应在构建机之外安全备份私钥和 SSH 凭据；当前签名密钥有效期到 2028-10-28，届时应先完成续期/公钥更新再发布。
+签名密钥仅限可信构建机、受保护的 `noipc-release` 环境和可恢复的离线加密备份。不要将私钥写入 Git、软件源、构建产物或手机包。重装原机前务必验证备份能恢复。当前签名密钥有效期到 2028-10-28，届时应先完成续期/公钥更新再发布。
 
 首次建立构建根和包：
 

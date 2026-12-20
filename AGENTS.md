@@ -12,6 +12,8 @@
 - 根目录是有官方 Git 历史的 PostgreSQL 源码；`noipc/` 是本项目的脚本、打包和验证记录。
   `origin` 为 `git@github.com:shandongtlb/postgresql-noipc.git`，
   `upstream` 为 `https://git.postgresql.org/git/postgresql.git`。
+  下载中断可重试一次。若需使用 PostgreSQL 的 GitHub 镜像，必须先从 upstream 取得精确对象 ID，
+  按 ID 拉取并核对本地引用。不能直接采用镜像分支头或跳过正式标签检查。
 - 核心实现是匿名 mmap 主共享内存、默认文件 mmap 动态共享内存，以及随 fork 继承的
   目录 inode flock。修复时保留孤儿后端仍存活时对数据目录的保护。
 - 六个功能文件：`src/backend/port/sysv_shmem.c`、
