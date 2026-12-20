@@ -1,0 +1,30 @@
+Origin: PostgreSQL-NoIPC
+Label: PostgreSQL NoIPC
+Suite: stable
+Codename: noipc
+Date: Sun, 20 Dec 2026 16:43:58 +0000
+Architectures: arm64
+Components: main
+Acquire-By-Hash: yes
+Description: PostgreSQL 18 NoIPC rebuilds for Kali arm64
+MD5Sum:
+ c86ef294b42c432953452f347374b310            23270 main/binary-arm64/Packages
+ 113d8f81562b597e121b3327683ba2cd             6690 main/binary-arm64/Packages.gz
+ ec5c74f841632a1e3eddb2d43e1aaf0b             6256 main/binary-arm64/Packages.xz
+ fcd72ed54cbec335455ff6a234df510b             4632 main/source/Sources
+ 63c8398f8c3081ff744de1e63fc9f2e8             1795 main/source/Sources.gz
+ dde03801d31a93d95b83ba5407b028e1             1796 main/source/Sources.xz
+SHA256:
+ 30090a9edcfe08ec4781545054581d4b7213badee243ec2794cb4da930ecd877            23270 main/binary-arm64/Packages
+ 29e2135c9230034898ba60a878f01923d6a33d42744ecbdf837d03df7f3863a3             6690 main/binary-arm64/Packages.gz
+ 6ae89135bbfb07582555d05ab09f5c9384f1aa3934b14cdef21ac00834021d3d             6256 main/binary-arm64/Packages.xz
+ 5d8c9d2be69f30f44caf4c43e72d3264ca0947b86b2a6a387f2dca6fd4d3ed03             4632 main/source/Sources
+ 43b01e96c57c18e96ca428b75bbab8679265203e3f66c26cb85773eeaaa51f5b             1795 main/source/Sources.gz
+ 27549f3f46d7493effab76e6be3e87787c2688a09845b87093a0876571f89f98             1796 main/source/Sources.xz
+SHA512:
+ 78e0b9b2f8bfb4135ca6fac386913bb0919d2b4f0d600e0d2a6a5e37a3f2dd50ee082fa944a87c9c2b0aa5a59500f1ff3665c159dfd53383bdf99e026907481c            23270 main/binary-arm64/Packages
+ e32b36b7ef9d279e99b0271f0cc8d92c8243b9857fa2f053e85e8859bf8d0288f0e3483ced63ef5c9325f4da4e7e3a7cb02a52d231d42150ed2cc93866131767             6690 main/binary-arm64/Packages.gz
+ aff47f6eaf2969c5aedb06ae9845f26d7e899e452fd7e1efb5b2454f0bbbbf22c94c05f508f505e7c48fceb84473ac7c2b01a58eb6d411609b20b81ed6bde694             6256 main/binary-arm64/Packages.xz
+ 111d91ee7250efde7a3f64ccf5d9924a3824a74b1dbd0f7994cb12645131556c9f28aa8bd84f9ac2a20060775332d7d736d34eb6c99c22e1bc539650144212d4             4632 main/source/Sources
+ c409397a128928ea2981b3f61e9044ff20f458fca6ffd418ac8457713c562d71e6d9815904511128f4eb207e005cab3de2296b387e66032767c07e3484a8cca3             1795 main/source/Sources.gz
+ d5c734725b9275be670f6e40740ea1fa420364e3c1d8ce980f4c9d3845867d1f2d4df5d2616c41c33d95333938ba8dfcdf7d81022a19638e7bb7765a061e5ad1             1796 main/source/Sources.xz

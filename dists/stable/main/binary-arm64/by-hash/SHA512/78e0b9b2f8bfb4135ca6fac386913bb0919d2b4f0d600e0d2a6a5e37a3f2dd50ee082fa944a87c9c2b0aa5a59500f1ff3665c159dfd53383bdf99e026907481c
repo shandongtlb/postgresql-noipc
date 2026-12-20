@@ -1,0 +1,466 @@
+Package: libecpg-compat3
+Architecture: arm64
+Version: 18.7-1+noipc5
+Multi-Arch: same
+Priority: optional
+Section: libs
+Source: postgresql-18
+Maintainer: SDTLB <40312509+shandongtlb@users.noreply.github.com>
+Original-Maintainer: Debian PostgreSQL Maintainers <team+postgresql@tracker.debian.org>
+Installed-Size: 105
+Depends: postgresql-noipc-archive-keyring (>= 2026.12.20.163750), libc6 (>= 2.17), libecpg6 (>= 9.0~), libpgtypes3
+Filename: pool/main/p/postgresql-18/467ef187b6df62017931/libecpg-compat3_18.7-1+noipc5_arm64.deb
+Size: 23964
+MD5sum: 19a72601d23a84d0d360de7128448e45
+SHA1: 1757efdb9565a4499fad8435f35dbed13a384731
+SHA256: a1bce74c9b37ea3858b0bfbc097a4e8ca31bb9f3445ec9c4d44fe314719e701d
+SHA512: 9bfa4fc23184a126622040d4d23a84ca130a10e0258a3de0422f4014f8322c94b1666f2923a6f0a8f1011d76fce880fa4b7fbe96431a0d7fb27b28a77ab88b32
+Homepage: http://www.postgresql.org/
+Description: older version of run-time library for ECPG programs
+ The libecpg_compat shared library is used by programs built with ecpg.
+ (Embedded PostgreSQL for C).
+ .
+ PostgreSQL is an object-relational SQL database management system.
+Postgresql-Noipc: yes
+
+Package: libecpg-dev
+Architecture: arm64
+Version: 18.7-1+noipc5
+Priority: optional
+Section: libdevel
+Source: postgresql-18
+Maintainer: SDTLB <40312509+shandongtlb@users.noreply.github.com>
+Original-Maintainer: Debian PostgreSQL Maintainers <team+postgresql@tracker.debian.org>
+Installed-Size: 1575
+Depends: postgresql-noipc-archive-keyring (>= 2026.12.20.163750), libecpg-compat3 (= 18.7-1+noipc5), libecpg6 (= 18.7-1+noipc5), libpgtypes3 (= 18.7-1+noipc5), libpq-dev, libc6 (>= 2.38)
+Filename: pool/main/p/postgresql-18/467ef187b6df62017931/libecpg-dev_18.7-1+noipc5_arm64.deb
+Size: 259576
+MD5sum: 16b9d2a5e0a2c655499686169888ac57
+SHA1: 10617bb21dffc07c4a18a59b665c64b939d72c66
+SHA256: c08b7ca23ac5fd010e28fab9c0dfa7450187db6979aba3db7e0fa79dbc9403b3
+SHA512: 6bbc0d4b2461a59cbb3532d2973bfb636982f612c72efe7910c9ebc67e6fe320463498b4f79e06a85c49eb93f4e25ea55be1a577807c4eaca0724c4974eb712f
+Homepage: http://www.postgresql.org/
+Description: development files for ECPG (Embedded PostgreSQL for C)
+ This package contains the necessary files to build ECPG (Embedded
+ PostgreSQL for C) programs.  It includes the development libraries
+ and the preprocessor program ecpg.
+ .
+ PostgreSQL is an object-relational SQL database management system.
+ .
+ Install this package if you want to write C programs with SQL statements
+ embedded in them (rather than run by an external process).
+Postgresql-Noipc: yes
+
+Package: libecpg6
+Architecture: arm64
+Version: 18.7-1+noipc5
+Multi-Arch: same
+Priority: optional
+Section: libs
+Source: postgresql-18
+Maintainer: SDTLB <40312509+shandongtlb@users.noreply.github.com>
+Original-Maintainer: Debian PostgreSQL Maintainers <team+postgresql@tracker.debian.org>
+Installed-Size: 284
+Depends: postgresql-noipc-archive-keyring (>= 2026.12.20.163750), libc6 (>= 2.38), libpgtypes3, libpq5 (>= 9.0~)
+Filename: pool/main/p/postgresql-18/467ef187b6df62017931/libecpg6_18.7-1+noipc5_arm64.deb
+Size: 66704
+MD5sum: 3382eec082bf60099e3201b3610d8e89
+SHA1: edf388938230d398c5a1711f0ff24c4b0a9a53a9
+SHA256: 95fb1168f774eac185b76869b272701c0eff5f3d963314eaf5f5764205b86118
+SHA512: 0ab11ecebdeb5269fcbcb6fcf9df5e0c8d5a521749e1b134b7df26740257101388555c2bc5f7587f43390ee8773fc6896d16819b3a85722e1bc0ff255de9292f
+Homepage: http://www.postgresql.org/
+Description: run-time library for ECPG programs
+ The libecpg shared library is used by programs built with ECPG
+ (Embedded PostgreSQL for C).
+ .
+ PostgreSQL is an object-relational SQL database management system.
+Postgresql-Noipc: yes
+
+Package: libpgtypes3
+Architecture: arm64
+Version: 18.7-1+noipc5
+Multi-Arch: same
+Priority: optional
+Section: libs
+Source: postgresql-18
+Maintainer: SDTLB <40312509+shandongtlb@users.noreply.github.com>
+Original-Maintainer: Debian PostgreSQL Maintainers <team+postgresql@tracker.debian.org>
+Installed-Size: 170
+Depends: postgresql-noipc-archive-keyring (>= 2026.12.20.163750), libc6 (>= 2.38)
+Filename: pool/main/p/postgresql-18/467ef187b6df62017931/libpgtypes3_18.7-1+noipc5_arm64.deb
+Size: 49584
+MD5sum: addea039df6e2c973731e7168aef8ae4
+SHA1: 219c03c482334d54ba50d3b34d4922cd25cf329a
+SHA256: ad981964aa74106ebe3d0cfd96de5623bfb5dd622cbf2dbe9d28ff03c8caf93c
+SHA512: aba6c67c87ec9a2202c02ba7d3c164d9c76f6d039e4e08de31e7cd9c2a88ed10d3b78d7c75c405b3909ad78cf1163f1c83fe0631038de77a0db18fe22195efa4
+Homepage: http://www.postgresql.org/
+Description: shared library libpgtypes for PostgreSQL 18
+ The libpgtypes shared library is used by programs built with ecpg.
+ (Embedded PostgreSQL for C).
+ .
+ PostgreSQL is an object-relational SQL database management system.
+Postgresql-Noipc: yes
+
+Package: libpq-dev
+Architecture: arm64
+Version: 18.7-1+noipc5
+Priority: optional
+Section: libdevel
+Source: postgresql-18
+Maintainer: SDTLB <40312509+shandongtlb@users.noreply.github.com>
+Original-Maintainer: Debian PostgreSQL Maintainers <team+postgresql@tracker.debian.org>
+Installed-Size: 695
+Depends: postgresql-noipc-archive-keyring (>= 2026.12.20.163750), libpq5 (= 18.7-1+noipc5), libssl-dev
+Suggests: postgresql-doc-18
+Filename: pool/main/p/postgresql-18/467ef187b6df62017931/libpq-dev_18.7-1+noipc5_arm64.deb
+Size: 170308
+MD5sum: faabf814ae977d2130150e1559d90715
+SHA1: df1ebf2a34b929ed9e54afb8210e8e596ff3c378
+SHA256: 7380c5b3ea1aefa20dfd3c16d2bb7282569ab5c1613755ba7c55bc800ee8fffd
+SHA512: 23ba233e7c273701e9bca36f4972443b19fd409146c34081531738adc33634e46a108c8923b5cc40c9114d20669acb671f03032cbc78e53d76f7d35ac24a5487
+Homepage: http://www.postgresql.org/
+Description: header files for libpq5 (PostgreSQL library)
+ Header files and static library for compiling C programs to link
+ with the libpq library in order to communicate with a PostgreSQL
+ database backend.
+ .
+ PostgreSQL is an object-relational SQL database management system.
+Postgresql-Noipc: yes
+
+Package: libpq-oauth
+Architecture: arm64
+Version: 18.7-1+noipc5
+Multi-Arch: same
+Priority: optional
+Section: libs
+Source: postgresql-18
+Maintainer: SDTLB <40312509+shandongtlb@users.noreply.github.com>
+Original-Maintainer: Debian PostgreSQL Maintainers <team+postgresql@tracker.debian.org>
+Installed-Size: 168
+Provides: libpq-oauth-18
+Depends: postgresql-noipc-archive-keyring (>= 2026.12.20.163750), libpq5 (= 18.7-1+noipc5), libc6 (>= 2.38), libcurl4t64 (>= 7.16.3)
+Filename: pool/main/p/postgresql-18/467ef187b6df62017931/libpq-oauth_18.7-1+noipc5_arm64.deb
+Size: 46056
+MD5sum: c0b99719c87c5114efc62842fc604115
+SHA1: 4d3e7ba6ed6e3db1def99390bbeacd57a1845145
+SHA256: 3e5b89bfb66716ffdead2f6ee6aa4196c981039929c00463676e19e32c72715e
+SHA512: 615785e415638da9153748f491e8b37661c6c933770b94eafc59e6cacdffd58b48fe8d90c4fd9e72166a21455088958aa724dd7c11efd6fd4f985bd77d05c92d
+Homepage: http://www.postgresql.org/
+Description: PostgreSQL C client library - OAuth flow
+ libpq-oauth is an optional module for libpq5 implementing the Device
+ Authorization flow for OAuth clients (RFC 8628). It is maintained as
+ its own shared library in order to isolate its dependency on libcurl.
+ (End users who don't want the Curl dependency can simply choose not
+ to install this module.)
+ .
+ If a connection string allows the use of OAuth, and the server asks
+ for it, and a libpq client has not installed its own custom OAuth
+ flow, libpq will attempt to delay-load this module using dlopen() and
+ the following ABI. Failure to load results in a failed connection.
+ .
+ PostgreSQL is an object-relational SQL database management system.
+Postgresql-Noipc: yes
+
+Package: libpq5
+Architecture: arm64
+Version: 18.7-1+noipc5
+Multi-Arch: same
+Priority: optional
+Section: libs
+Source: postgresql-18
+Maintainer: SDTLB <40312509+shandongtlb@users.noreply.github.com>
+Original-Maintainer: Debian PostgreSQL Maintainers <team+postgresql@tracker.debian.org>
+Installed-Size: 1288
+Depends: postgresql-noipc-archive-keyring (>= 2026.12.20.163750), libc6 (>= 2.38), libgssapi-krb5-2 (>= 1.17), libldap2 (>= 2.6.2), libssl3t64 (>= 3.0.0)
+Recommends: ca-certificates
+Suggests: libpq-oauth
+Filename: pool/main/p/postgresql-18/467ef187b6df62017931/libpq5_18.7-1+noipc5_arm64.deb
+Size: 258292
+MD5sum: ed9b8d5901e47eb45dcb1211f29623f8
+SHA1: 2ff69d29067f8adf5524cdafdc6c4867cc543a81
+SHA256: 76a53043e2dcc356f11393889550982bf93d55fa42b5c509e70491201549df33
+SHA512: 5ee064ac69ae3094a70113a0a7c542d47d50cb234f702c56258481496ea3c30c307505659602df1c5e9a8ab9ad686bedbda34e1c686a8542dec0bd3f90c2629c
+Homepage: http://www.postgresql.org/
+Description: PostgreSQL C client library
+ libpq is a C library that enables user programs to communicate with
+ the PostgreSQL database server.  The server can be on another machine
+ and accessed through TCP/IP.  This version of libpq is compatible
+ with servers from PostgreSQL 8.2 or later.
+ .
+ This package contains the run-time library, needed by packages using
+ libpq. SSL certificate validation (the sslrootcert=system connection
+ option) requires the ca-certificates package.
+ .
+ PostgreSQL is an object-relational SQL database management system.
+Postgresql-Noipc: yes
+
+Package: postgresql-18-jit
+Architecture: arm64
+Version: 18.7-1+noipc5
+Priority: optional
+Section: database
+Source: postgresql-18
+Maintainer: SDTLB <40312509+shandongtlb@users.noreply.github.com>
+Original-Maintainer: Debian PostgreSQL Maintainers <team+postgresql@tracker.debian.org>
+Installed-Size: 23841
+Provides: postgresql-18-jit-llvm (= 21)
+Depends: postgresql-noipc-archive-keyring (>= 2026.12.20.163750), postgresql-18 (= 18.7-1+noipc5), libc6 (>= 2.17), libgcc-s1 (>= 3.0), libllvm21 (>= 1:21.1.0), libstdc++6 (>= 5.2)
+Filename: pool/main/p/postgresql-18/467ef187b6df62017931/postgresql-18-jit_18.7-1+noipc5_arm64.deb
+Size: 9880652
+MD5sum: 9b85042bc9b631e917c17fa486955bf6
+SHA1: def782867460b794c461be09eaf111926beba354
+SHA256: c297fbde347474626755b259f437d4180c407ea534e69ba390438f3a31fbfd33
+SHA512: 5423179da4bdeac9ebecfb987a0b042332f3c4b6a896b340a12fe672ca1fd0b0a97f3791fd642b050bb8796f56eff086ffd79f19f48ea82ee40c4ed8d94a46c7
+Homepage: http://www.postgresql.org/
+Description: LLVM JIT support for PostgreSQL 18
+ PostgreSQL, also known as Postgres, is a free and open-source relational
+ database management system (RDBMS) emphasizing extensibility and SQL
+ compliance. It features transactions with Atomicity, Consistency, Isolation,
+ Durability (ACID) properties, automatically updatable views, materialized
+ views, triggers, foreign keys, and stored procedures. It is designed to handle
+ a range of workloads, from single machines to data warehouses or Web services
+ with many concurrent users.
+ .
+ This package provides LLVM-based query JITing for PostgreSQL 18.
+Postgresql-Noipc: yes
+
+Package: postgresql-18
+Architecture: arm64
+Version: 18.7-1+noipc5
+Priority: optional
+Section: database
+Maintainer: SDTLB <40312509+shandongtlb@users.noreply.github.com>
+Original-Maintainer: Debian PostgreSQL Maintainers <team+postgresql@tracker.debian.org>
+Installed-Size: 39965
+Provides: postgresql-contrib-18
+Depends: postgresql-noipc-archive-keyring (>= 2026.12.20.163750), locales | locales-all, postgresql-client-18 (= 18.7-1+noipc5), postgresql-common (>= 275~), ssl-cert, tzdata, debconf (>= 0.5) | debconf-2.0, libc6 (>= 2.43), libgssapi-krb5-2 (>= 1.14+dfsg), libicu78 (>= 78.1-1~), libldap2 (>= 2.6.2), liblz4-1 (>= 0.0~r130), libnuma1 (>= 2.0.11), libpam0g (>= 0.99.7.1), libpq5 (>= 17~~), libselinux1 (>= 3.1~), libssl3t64 (>= 3.4.0), libsystemd0, liburing2 (>= 2.5), libuuid1 (>= 2.16), libxml2-16 (>= 2.14.1), libxslt1.1 (>= 1.1.25), libzstd1 (>= 1.5.5), zlib1g (>= 1:1.1.4)
+Recommends: postgresql-18-jit, sysstat
+Breaks: postgresql-18-decoderbufs (<< 3.6.0-2), postgresql-18-pg-rewrite (<< 2.2-2), postgresql-18-squeeze (<< 1.9.4-2), postgresql-18-timescaledb (<< 2.29.1+dfsg-2), postgresql-18-wal2json (<< 2.6-4)
+Filename: pool/main/p/postgresql-18/467ef187b6df62017931/postgresql-18_18.7-1+noipc5_arm64.deb
+Size: 6903472
+MD5sum: b9ef67d864b2f8db184863ec19f02a49
+SHA1: 8cc4e65ce0c256589943fbfef245eb696049a145
+SHA256: 55e0f6d34f14068b4fa272db51d4897c1e7700a0ed792dab901e71217d0e2060
+SHA512: 8ced712d651a5598f69481736504aa2d71f5d378571557886f1088a2f8095083093f64e974d88cc6f649f0372305726d33fb29ef6ff993cec2c4a90f941159c6
+Homepage: http://www.postgresql.org/
+Description: The World's Most Advanced Open Source Relational Database
+ PostgreSQL, also known as Postgres, is a free and open-source relational
+ database management system (RDBMS) emphasizing extensibility and SQL
+ compliance. It features transactions with Atomicity, Consistency, Isolation,
+ Durability (ACID) properties, automatically updatable views, materialized
+ views, triggers, foreign keys, and stored procedures. It is designed to handle
+ a range of workloads, from single machines to data warehouses or Web services
+ with many concurrent users.
+ .
+ This package provides the database server for PostgreSQL 18.
+Postgresql-Catversion: 202506291-1800
+Postgresql-Noipc: yes
+
+Package: postgresql-client-18
+Architecture: arm64
+Version: 18.7-1+noipc5
+Multi-Arch: foreign
+Priority: optional
+Section: database
+Source: postgresql-18
+Maintainer: SDTLB <40312509+shandongtlb@users.noreply.github.com>
+Original-Maintainer: Debian PostgreSQL Maintainers <team+postgresql@tracker.debian.org>
+Installed-Size: 12048
+Provides: postgresql-client
+Depends: postgresql-noipc-archive-keyring (>= 2026.12.20.163750), libpq5 (>= 18.7), postgresql-client-common (>= 182~), sensible-utils, libc6 (>= 2.38), liblz4-1 (>= 0.0~r127), libreadline8t64 (>= 6.0), libssl3t64 (>= 3.0.0), libzstd1 (>= 1.5.5), zlib1g (>= 1:1.1.4)
+Suggests: postgresql-18, postgresql-doc-18
+Filename: pool/main/p/postgresql-18/467ef187b6df62017931/postgresql-client-18_18.7-1+noipc5_arm64.deb
+Size: 2095084
+MD5sum: 2bd71c563f09ea6a2da434ed2b3f8b9c
+SHA1: db57fc613965406f480afb0c221ebe2c2efe8f2f
+SHA256: f9c7ee8514eb6b6f11ee83e60a74d066fa96d08a4fe5fc5b3415043bf9a686b8
+SHA512: b112ce1616b3e1b576563c36c4719836ffb2b3f110adaf19314c7ddac1c5ccd9a27c06b217cb0104b5f3637ca90b309fb9525fac744de317632ba7f99a70dae2
+Homepage: http://www.postgresql.org/
+Description: front-end programs for PostgreSQL 18
+ This package contains client and administrative programs for
+ PostgreSQL: these are the interactive terminal client psql and
+ programs for creating and removing users and databases.
+ .
+ This is the client package for PostgreSQL 18. If you install
+ PostgreSQL 18 on a standalone machine, you need the server package
+ postgresql-18, too. On a network, you can install this package on
+ many client machines, while the server package may be installed on
+ only one machine.
+ .
+ PostgreSQL is an object-relational SQL database management system.
+Postgresql-Noipc: yes
+
+Package: postgresql-plperl-18
+Architecture: arm64
+Version: 18.7-1+noipc5
+Priority: optional
+Section: database
+Source: postgresql-18
+Maintainer: SDTLB <40312509+shandongtlb@users.noreply.github.com>
+Original-Maintainer: Debian PostgreSQL Maintainers <team+postgresql@tracker.debian.org>
+Installed-Size: 551
+Provides: postgresql-plperl
+Depends: postgresql-noipc-archive-keyring (>= 2026.12.20.163750), perl, postgresql-18 (= 18.7-1+noipc5), libc6 (>= 2.34), libperl5.44 (>= 5.44.0)
+Filename: pool/main/p/postgresql-18/467ef187b6df62017931/postgresql-plperl-18_18.7-1+noipc5_arm64.deb
+Size: 77928
+MD5sum: 82254deba6a00d492cda49b4adc57361
+SHA1: 64dbaa36fc004f7375cbdce2480645ac3a44c35b
+SHA256: 1f64758aa492ccdc4ebd4089315bf44a56b36c94360b7b1c127e54e8aa425d98
+SHA512: d6dd38677e77213823a948235445489b4815473f783d30863b0a0c41b44d9f6974ae2c9b27df9e20b57b3b2816364c7b04089551fcc519244addcd72512e626c
+Homepage: http://www.postgresql.org/
+Description: PL/Perl procedural language for PostgreSQL 18
+ PL/Perl enables an SQL developer to write procedural language functions
+ for PostgreSQL 18 in Perl.  You need this package if you have any
+ PostgreSQL 18 functions that use the languages plperl or plperlu.
+ .
+ PostgreSQL is an object-relational SQL database management system.
+Postgresql-Noipc: yes
+
+Package: postgresql-plpython3-18
+Architecture: arm64
+Version: 18.7-1+noipc5
+Priority: optional
+Section: database
+Source: postgresql-18
+Maintainer: SDTLB <40312509+shandongtlb@users.noreply.github.com>
+Original-Maintainer: Debian PostgreSQL Maintainers <team+postgresql@tracker.debian.org>
+Installed-Size: 646
+Provides: postgresql-plpython3
+Depends: postgresql-noipc-archive-keyring (>= 2026.12.20.163750), postgresql-18 (= 18.7-1+noipc5), libc6 (>= 2.17), libpython3.14 (>= 3.14.1)
+Filename: pool/main/p/postgresql-18/467ef187b6df62017931/postgresql-plpython3-18_18.7-1+noipc5_arm64.deb
+Size: 96480
+MD5sum: 0f4f827bdbdd84b07b29070f55be5b24
+SHA1: d3caedbe63026439bad387dc744381c360c31237
+SHA256: 2d6f598f5a082c9021f1d28f23a4c79cf976b071cc711c9ffca425ccf2067afd
+SHA512: 64dc24fe88987f615c342c49e2d74959fa7a373130a79df8ee7fbca0a470aa43e4ef68eb5b07139977c68d85e445e79d37affab1c4e282af5df402772d1a20ef
+Homepage: http://www.postgresql.org/
+Description: PL/Python 3 procedural language for PostgreSQL 18
+ PL/Python 3 enables an SQL developer to write procedural language functions
+ for PostgreSQL 18 in Python 3.  You need this package if you have any
+ PostgreSQL 18 functions that use the languages plpython3 or plpython3u.
+ .
+ PostgreSQL is an object-relational SQL database management system.
+Postgresql-Noipc: yes
+
+Package: postgresql-pltcl-18
+Architecture: arm64
+Version: 18.7-1+noipc5
+Priority: optional
+Section: database
+Source: postgresql-18
+Maintainer: SDTLB <40312509+shandongtlb@users.noreply.github.com>
+Original-Maintainer: Debian PostgreSQL Maintainers <team+postgresql@tracker.debian.org>
+Installed-Size: 213
+Provides: postgresql-pltcl
+Depends: postgresql-noipc-archive-keyring (>= 2026.12.20.163750), postgresql-18 (= 18.7-1+noipc5), libc6 (>= 2.17), libtcl8.6 (>= 8.6.0)
+Filename: pool/main/p/postgresql-18/467ef187b6df62017931/postgresql-pltcl-18_18.7-1+noipc5_arm64.deb
+Size: 48484
+MD5sum: acadabeea2528a1397eb716ce0e63a7e
+SHA1: 8056ee065406e062aa84ddc0514bcb949af13e80
+SHA256: 0bd3d420cbb417c44ccc5e9feb5721f2e8d335a0cb222a5189ae8d1b6330ca0b
+SHA512: b9a4cfa6e3d1e48759033b0e5a5e513fbc824926a3f14c295a9819ae7418c529ac1f0210e9a98fc66d5bded4e6a54bc284a4d4166ae7f430e65fd38618031bbc
+Homepage: http://www.postgresql.org/
+Description: PL/Tcl procedural language for PostgreSQL 18
+ PL/Tcl enables an SQL developer to write procedural language functions
+ for PostgreSQL 18 in Tcl.  You need this package if you have any
+ PostgreSQL 18 functions that use the languages pltcl or pltclu.
+ .
+ PostgreSQL is an object-relational SQL database management system.
+Postgresql-Noipc: yes
+
+Package: postgresql-server-dev-18
+Architecture: arm64
+Version: 18.7-1+noipc5
+Priority: optional
+Section: libdevel
+Source: postgresql-18
+Maintainer: SDTLB <40312509+shandongtlb@users.noreply.github.com>
+Original-Maintainer: Debian PostgreSQL Maintainers <team+postgresql@tracker.debian.org>
+Installed-Size: 8783
+Depends: postgresql-noipc-archive-keyring (>= 2026.12.20.163750), clang-21, libpq-dev (>= 18~~), llvm-21-dev, postgresql-client-18 (= 18.7-1+noipc5), postgresql-common (>= 142~), libc6 (>= 2.38)
+Filename: pool/main/p/postgresql-18/467ef187b6df62017931/postgresql-server-dev-18_18.7-1+noipc5_arm64.deb
+Size: 1404404
+MD5sum: fe09fcf357fc9fa5fa452db4c0a0b72a
+SHA1: 60b2e768f234c1edeb0fd8f55c61c7e4eba7d3da
+SHA256: 415c1ff43786f22e0ba82dc5ca5edefa006ce59c358ca09c0ab1f571d55597f7
+SHA512: 9b5c27e641ed2b8f3319847c8f4b97f676b2e7eee0f0246853fb216882018023aacc6c4a25896684b0648ac0823ba71ee23c6f3d5fcdb0bdc9df2831e733e074
+Homepage: http://www.postgresql.org/
+Description: development files for PostgreSQL 18 server-side programming
+ Header files for compiling SPI code to link into PostgreSQL's backend; for
+ example, for C functions to be called from SQL.
+ .
+ This package also contains the Makefiles necessary for building add-on
+ modules of PostgreSQL, which would otherwise have to be built in the
+ PostgreSQL source-code tree.
+ .
+ PostgreSQL is an object-relational SQL database management system.
+Postgresql-Noipc: yes
+
+Package: postgresql-client
+Architecture: all
+Version: 18+295+noipc5
+Priority: optional
+Section: database
+Maintainer: SDTLB <40312509+shandongtlb@users.noreply.github.com>
+Depends: postgresql-client-18 (>= 18.7-1+noipc5), postgresql-noipc-archive-keyring (>= 2026.12.20.163750)
+Filename: pool/main/p/postgresql-client/4d9460e7a7edc4f4dcf3/postgresql-client_18+295+noipc5_all.deb
+Size: 1856
+MD5sum: f7830294e72af49e74639f254de82a81
+SHA1: be1af88dda8fc6bd2cc748113aaff0292e693940
+SHA256: 4d9460e7a7edc4f4dcf3173389d221d36208492b0126671444766ef9e75b0602
+SHA512: 46760a4a7add6e0838f15a3a7e4c837624f1dfea59a67fba28bcb62836eed3c7388ee39a99a3793b0326935611345a1059df3171ac61d16799ef38e5b657ddf6
+Homepage: https://github.com/shandongtlb/postgresql-noipc
+Description: front-end programs for the PostgreSQL NoIPC rebuild
+PostgreSQL-NoIPC: yes
+
+Package: postgresql-noipc-archive-keyring
+Architecture: all
+Version: 2026.12.20.163750
+Priority: optional
+Section: database
+Maintainer: SDTLB <40312509+shandongtlb@users.noreply.github.com>
+Depends: ca-certificates, python3
+Filename: pool/main/p/postgresql-noipc-archive-keyring/e9a1ee5e4f585312b9ca/postgresql-noipc-archive-keyring_2026.12.20.163750_all.deb
+Size: 5548
+MD5sum: 3e7541d5ff028f8b240338d87295854d
+SHA1: e33c88361ad20c00739a20136d9acf7434ad3b84
+SHA256: e9a1ee5e4f585312b9ca573c0519708a62e78f11f24a03e15a73486b973babd9
+SHA512: 0ef984c1b1dcc6e28fa9b3b3b4aed965121420ce32a321d3657d685022a088d26faee6b2ba67ed37e9f7dafbaa3eb6a1004f338074681cb3d22bb82270084ecd
+Homepage: https://github.com/shandongtlb/postgresql-noipc
+Description: signing key, guarded APT source and policy for PostgreSQL NoIPC
+PostgreSQL-NoIPC: yes
+
+Package: postgresql-noipc
+Architecture: all
+Version: 18.7-1+noipc5
+Priority: optional
+Section: database
+Maintainer: SDTLB <40312509+shandongtlb@users.noreply.github.com>
+Depends: postgresql-18 (>= 18.7-1+noipc5), postgresql-client-18 (>= 18.7-1+noipc5), postgresql-noipc-archive-keyring (>= 2026.12.20.163750)
+Filename: pool/main/p/postgresql-noipc/0c381c1c5d057b24ce3c/postgresql-noipc_18.7-1+noipc5_all.deb
+Size: 1860
+MD5sum: 0366d3bdd287dcc96856035b4f1c8912
+SHA1: 5a319a68b25148a61cfc7d7fdb796fe6b4b97a11
+SHA256: 0c381c1c5d057b24ce3cc7faed653bf171a784291355e7609e88dbe197d1f1c9
+SHA512: 3a07714da49ac54efb1be82ccd568efbc6e5d1e876d290c5d2a13939bf386c2bc5c788fc3bc5240b5a4b6b0ee649160a8d3a65833dcda6ce491e6a7145e8dafd
+Homepage: https://github.com/shandongtlb/postgresql-noipc
+Description: PostgreSQL 18 rebuilt for Linux kernels without SysV IPC
+PostgreSQL-NoIPC: yes
+
+Package: postgresql
+Architecture: all
+Version: 18+295+noipc5
+Priority: optional
+Section: database
+Maintainer: SDTLB <40312509+shandongtlb@users.noreply.github.com>
+Depends: postgresql-18 (>= 18.7-1+noipc5), postgresql-noipc-archive-keyring (>= 2026.12.20.163750)
+Filename: pool/main/p/postgresql/bd04d214ff94d8fc21fd/postgresql_18+295+noipc5_all.deb
+Size: 1848
+MD5sum: c91221f789f41207c2b90ed6a36a379d
+SHA1: 490d354a8c4bb56b0c2689ac4f3196d44f87144d
+SHA256: bd04d214ff94d8fc21fd4fbd14c271400782cd00832f123285b8f1d73c6486eb
+SHA512: b8382fff5909b0acccc7ba3f6480a9e84977aa149b97dbf7d1270e154cde0480c3a8955821d95d5623de99f24610196370321cbd805b38c0a34f29276de1a6b5
+Homepage: https://github.com/shandongtlb/postgresql-noipc
+Description: PostgreSQL database server with the NoIPC kernel compatibility patch
+PostgreSQL-NoIPC: yes
+
