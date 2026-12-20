@@ -1,5 +1,5 @@
 PASS: APT verifies the signed archive with a scoped Signed-By keyring
-PASS: plain apt dist-upgrade replaces the installed stock libpq5 with a newer NoIPC package revision
+PASS: isolated Kali transition from libpq5 19 to the exact NoIPC 18 build without removals
 PASS: standard package names, postgresql-common services, logrotate and automatic 18/main cluster creation
 PASS: official service starts the cluster with SysV IPC disabled
 PASS: SQL and parallel query using the official installed layout

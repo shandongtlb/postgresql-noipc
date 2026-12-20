@@ -1,6 +1,6 @@
 {
   "kind": "full source build in Kali ARM64",
-  "source_version": "18.6-3+noipc4",
-  "binary_version": "18.6-3+noipc4",
-  "upstream_tag": "REL_18_6"
+  "source_version": "18.7-1+noipc5",
+  "binary_version": "18.7-1+noipc5",
+  "upstream_tag": "REL_18_7"
 }
