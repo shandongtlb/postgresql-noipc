@@ -162,22 +162,42 @@ systemctl disable --now postgresql-noipc-update.timer
 
 该命令不终止已经运行的构建。需要同时停止正在运行的任务时，另行执行 `systemctl stop postgresql-noipc-update.service`；未完成的构建不会发布，下次任务会重建隔离 worktree。
 
-## GitHub Actions 原生 ARM64 试编译
+## GitHub Actions 原生 ARM64 构建与迁移
 
-向 `ci/noipc-arm64` 推送会运行 `.github/workflows/noipc-arm64.yml`。
-如工作流已进入默认分支，也可手动运行。试编译从触发提交开始，检查 Kali 的签名索引，
-合并对应正式标签，构建并执行 APT、ELF、崩溃恢复及 systemd 禁用 IPC 测试。
-手动选 `check_only` 时在版本检查后结束。新建的测试根不含上次安装的数据库。
-只有 `trial-passed` 表示本次完整试编译和测试成功，不能据此判断已发布或已通过手机实测。
+推送到 `ci/noipc-arm64` 时只试编译。工作流进入默认分支后，手动执行
+[NoIPC ARM64](https://github.com/shandongtlb/postgresql-noipc/actions/workflows/noipc-arm64.yml)
+可选以下模式。
 
-试编译不读取正式密钥。临时测试密钥仅用于虚拟机内的回环 APT 源，
-生成签名后立即清理。运行日志中可检查各环节的磁盘占用。
-工作流不上传密钥、安装包或软件源，不写入远端。正式发布仍由原构建机负责。
+- `check` 只检查经签名的 Kali 索引和正式发行标签，不需要发布私钥。
+- `trial` 是默认选项。使用临时测试密钥验证本机回环 APT 源，运行完整构建、
+  ELF、安装、崩溃恢复、systemd 禁用 IPC 及升级测试，核对正式公钥生成的候选包。
+  试编译不上传候选包，不更新远端。新建测试根不含原构建机的旧测试数据库。
+- `publish` 仅在本仓库 main 上有效。构建和测试通过后，隔离的签名任务只下载
+  Release 元数据并复核哈希，用原签名身份签名。发布任务验证两种签名、索引、软件包、
+  引导包、测试记录和源码历史，按原规则原子更新 main 和 apt。签名机没有推送权限，
+  发布机拿不到私钥。中间产物限两天，正式手机源仍为 apt 分支。
 
-在原机使用 `sudo bash noipc/ci/check-signing-key.sh` 可按公开指纹检查本地密钥记录。
-有自定义 GnuPG 主目录时，将目录作为唯一参数。未确认本地私钥不代表密钥已丢失，
-也可能是权限、硬件令牌或目录不同。不要上传私钥或将其写进日志。
-正式切换前保留原机和备份，确认既有签名及客户端升级兼容性，并避免两个发布任务同时运行。
+### 在原机构建目录检查及配置
+
+1. 先保留原机、可恢复的离线加密备份和当前服务。不要在聊天中发送 SSH、GPG 私钥或口令。
+   用 `sudo bash noipc/ci/check-signing-key.sh` 只读检查本地记录。
+2. 用自己的 GitHub CLI 登录仓库所有者账号。阅读并在可信副本中运行
+   `bash noipc/ci/setup-release-key.sh`。该脚本先测试无人值守签名。
+   新建的 noipc-release 环境只接受 main 分支。若同名环境已有其它规则，脚本停止。
+   确认目标后在原机键入 UPLOAD，GitHub CLI 会在本地加密并设置环境密钥
+   NOIPC_APT_SIGNING_KEY。脚本不覆盖已有密钥。若密钥有口令且无法无人值守使用，
+   先停止迁移，不要移除保护。密钥不得放入仓库、普通变量、构建产物或命令历史。
+3. 只有在试编译通过、密钥已就绪、工作流在 main 上，并确认旧任务没有正在发布时才切换。
+   暂停原机 timer 并确认 service 已结束。先手动运行一次 main 的 publish。
+   核对 main 的 published.json、apt 的签名和手机上 `apt update`、`apt-cache policy postgresql-18`。
+4. 首发成功后用 `gh variable set NOIPC_AUTO_PUBLISH --repo shandongtlb/postgresql-noipc --body true`
+   打开每日 03:33 UTC 检查。未设或非 true 时计划任务跳过。上游和配方没变化时仅检查。
+   退回原机时先将变量改为 false，等待在途任务结束，让原机快进到最新 main 并验证密钥，再恢复 timer。
+
+Kali 某些快照已自带 libpq5 19，而本项目提供的是 18 系列。
+自动测试只允许在隔离根中验证单个 libpq5 的切换，要求确认没有删除或改动其它包。
+手机升级前先用 `apt -s dist-upgrade` 审阅计划。如果会移除依赖 19 的软件，请停止并单独处理，
+不要在手机上给整个升级命令加允许降级选项。
 
 ## 迁移或重建构建机
 

@@ -1,32 +1,137 @@
-name: NoIPC ARM64 trial
+name: NoIPC ARM64
 on:
   push:
     branches: [ci/noipc-arm64]
   workflow_dispatch:
     inputs:
-      check_only:
-        type: boolean
-        description: Check signed Kali indices without building
-        default: false
+      mode:
+        type: choice
+        description: Check, test, or publish a verified release from main
+        options: [trial, check, publish]
+        default: trial
+        required: true
+  schedule:
+    - cron: '33 3 * * *'
+
 permissions:
   contents: read
 concurrency:
-  group: noipc-arm64-trial
+  group: noipc-arm64
   cancel-in-progress: false
 jobs:
-  trial:
-    if: github.repository == 'shandongtlb/postgresql-noipc'
+  build:
+    if: github.repository == 'shandongtlb/postgresql-noipc' && (github.event_name != 'schedule' || vars.NOIPC_AUTO_PUBLISH == 'true')
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 300
+    outputs:
+      staged: ${{ steps.test.outputs.staged }}
+      release_hash: ${{ steps.test.outputs.release_hash }}
+      release: ${{ steps.intent.outputs.release }}
     steps:
-      - name: Fetch exact source commit without persisting credentials
+      - name: Fetch the exact commit without storing credentials
         run: |
           git init -q
           git remote add origin https://github.com/shandongtlb/postgresql-noipc.git
           git fetch --no-tags origin "$GITHUB_SHA"
           git checkout --detach FETCH_HEAD
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-      - name: Test on native ARM64 without release credentials
+      - id: intent
+        if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.mode == 'publish'))
+        run: echo 'release=true' >> "$GITHUB_OUTPUT"
+      - name: Build and test without production credentials
+        id: test
         env:
-          CHECK_ONLY: ${{ inputs.check_only }}
+          CHECK_ONLY: ${{ inputs.mode == 'check' }}
         run: bash noipc/ci/arm64-trial.sh
+      - name: Save the verified candidate
+        if: steps.intent.outputs.release == 'true' && steps.test.outputs.staged == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: noipc-candidate
+          path: ${{ runner.temp }}/candidate/
+          if-no-files-found: error
+          retention-days: 2
+      - name: Send only the Release metadata to the isolated signer
+        if: steps.intent.outputs.release == 'true' && steps.test.outputs.staged == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: noipc-metadata
+          path: ${{ runner.temp }}/candidate/archive/dists/stable/Release
+          if-no-files-found: error
+          retention-days: 2
+  sign:
+    needs: build
+    if: github.repository == 'shandongtlb/postgresql-noipc' && github.ref == 'refs/heads/main' && needs.build.outputs.release == 'true' && needs.build.outputs.staged == 'true'
+    environment: noipc-release
+    permissions:
+      contents: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: noipc-metadata
+          path: metadata
+      - name: Validate the metadata digest
+        env:
+          RELEASE_HASH: ${{ needs.build.outputs.release_hash }}
+        run: |
+          test "$(sha256sum metadata/Release | cut -d' ' -f1)" = "$RELEASE_HASH"
+          grep -Fxq 'Origin: PostgreSQL-NoIPC' metadata/Release
+          grep -Fxq 'Architectures: arm64' metadata/Release
+      - name: Sign with the pinned archive key
+        env:
+          APT_SIGNER: ${{ secrets.NOIPC_APT_SIGNING_KEY }}
+        run: |
+          set +x
+          set -euo pipefail
+          test -n "$APT_SIGNER" || { echo 'Missing protected NOIPC_APT_SIGNING_KEY'; exit 1; }
+          key="$APT_SIGNER"
+          unset APT_SIGNER
+          umask 077
+          GNUPGHOME=$(mktemp -d)
+          export GNUPGHOME
+          trap 'gpgconf --kill gpg-agent || true; rm -rf -- "$GNUPGHOME"' EXIT
+          fingerprint=8404657F5B03D8A975D4572BD95D2C6AD8196DBD
+          printf '%s\n' "$key" | gpg --batch --quiet --import
+          unset key
+          gpg --batch --list-secret-keys "$fingerprint" >/dev/null
+          mkdir signatures
+          gpg --batch --pinentry-mode error -u "$fingerprint!" --armor --digest-algo SHA256 --output signatures/InRelease --clearsign metadata/Release
+          gpg --batch --pinentry-mode error -u "$fingerprint!" --armor --digest-algo SHA256 --output signatures/Release.gpg --detach-sign metadata/Release
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: noipc-signatures
+          path: signatures/
+          if-no-files-found: error
+          retention-days: 2
+  publish:
+    needs: [build, sign]
+    if: github.repository == 'shandongtlb/postgresql-noipc' && github.ref == 'refs/heads/main' && needs.sign.result == 'success'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 25
+    permissions:
+      contents: write
+    steps:
+      - name: Fetch trusted main and verify the base
+        run: |
+          git init -q
+          git remote add origin https://github.com/shandongtlb/postgresql-noipc.git
+          git fetch --no-tags origin refs/heads/main
+          test "$(git rev-parse FETCH_HEAD)" = "$GITHUB_SHA"
+          git checkout --detach FETCH_HEAD
+          sudo apt-get update
+          sudo apt-get -y install apt-utils rsync gnupg
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: noipc-candidate
+          path: ${{ runner.temp }}/candidate
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: noipc-signatures
+          path: ${{ runner.temp }}/signatures
+      - name: Verify signatures and advance both refs with explicit leases
+        env:
+          RELEASE_HASH: ${{ needs.build.outputs.release_hash }}
+          NOIPC_PUSH_TOKEN: ${{ github.token }}
+        run: python3 noipc/ci/publish.py "$RUNNER_TEMP/candidate" --signatures "$RUNNER_TEMP/signatures"

@@ -130,7 +130,13 @@ def main():
     parser.add_argument('--rebuild',action='store_true')
     parser.add_argument('--trial',action='store_true',
                         help='Build and test local HEAD using an ephemeral key, never commit or push')
+    parser.add_argument('--stage',type=Path,help='After a trial, prepare an unsigned offline candidate')
+    parser.add_argument('--if-changed',action='store_true',help='Skip a scheduled trial if unchanged')
     args=parser.parse_args()
+    if (args.stage or args.if_changed) and not args.trial:
+        parser.error('--stage and --if-changed are for trials only')
+    if args.stage and (args.check or args.stage.exists()):
+        parser.error('Staging requires a build and a new destination')
     repo=args.repo.resolve();state=args.state.resolve()
     if args.trial:
         if args.signing_home or args.rebuild or args.rootfs is None:
@@ -158,6 +164,8 @@ def main():
         keys=args.signing_home or repo/'noipc/keys-private/apt'
         if args.trial:
             start=output(['git','-C',repo,'rev-parse','HEAD'])
+            if args.stage:
+                apt_ref=output(['git','-C',repo,'ls-remote','--heads','origin','apt']).split()[0]
         else:
             run(['git','-C',repo,'fetch','origin','main'])
             start=output(['git','-C',repo,'rev-parse','origin/main'])
@@ -176,7 +184,7 @@ def main():
         current_fingerprint=fingerprint(work)
         changed=args.rebuild or official['debian_version']!=manifest['debian_version'] or official['files']!=manifest['files'] or official['binary_version']!=manifest.get('binary_version',manifest['debian_version']) or official['metapackage_version']!=manifest['metapackage_version'] or official['official_binary_sha256']!=manifest.get('official_binary_sha256') or current_fingerprint!=previous['recipe_fingerprint']
         status.update(official_version=official['debian_version'],upstream_release=tag,update_available=bool(changed))
-        if args.check or not (changed or args.trial):
+        if args.check or not (changed or (args.trial and not args.if_changed)):
             status['status']='update-available' if changed else 'up-to-date';save();print(json.dumps(status,indent=2));return
         if not args.trial:
             require_release_key(keys)
@@ -242,9 +250,17 @@ def main():
                 line for line in text.splitlines() if line.startswith(('PASS:','ALL ','All ')))+'\n')
         if args.trial:
             status.update(status='trial-passed',version=versions['binary'],tests=tests)
-            save()
-            print(json.dumps(status,indent=2))
-            return
+            if not args.stage:
+                save()
+                print(json.dumps(status,indent=2))
+                return
+            stage=args.stage.resolve()
+            stage.mkdir()
+            archive=stage/'archive'
+            run(['python3',work/'noipc/packaging/create-apt-repository.py','--packages',artifacts,
+                 '--output',archive,'--prepare-only'])
+            run(['python3',work/'noipc/packaging/test-apt-policy.py',archive])
+            bootstrap=archive/'postgresql-noipc-archive-keyring_all.deb'
         new={'debian_version':manifest['debian_version'],'binary_version':manifest['binary_version'],'metapackage_version':meta,
              'noipc_revision':revision,'noipc_version':versions['source'],
              'noipc_binary_version':versions['binary'],'noipc_metapackage_version':versions['meta'],
@@ -265,6 +281,14 @@ def main():
              'noipc/verification/apt-dist-upgrade.log','noipc/verification/package-revision-provenance.json'])
         run(['git','-C',work,'diff','--cached','--check'])
         run(['git','-C',work,'commit','-m',f'Publish PostgreSQL NoIPC {versions["binary"]}'])
+        if args.trial:
+            run(['git','-C',work,'bundle','create',stage/'source.bundle','HEAD','^'+start])
+            (stage/'refs.json').write_text(json.dumps(dict(main=start,apt=apt_ref,
+                head=output(['git','-C',work,'rev-parse','HEAD'])),indent=2)+'\n')
+            status['staged']=True
+            save()
+            print(json.dumps(status,indent=2))
+            return
         status['apt_commit']=publish(work,archive,state,start,apt_ref)
         status['status']='published';save()
     except Exception as error:

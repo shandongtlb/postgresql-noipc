@@ -45,5 +45,25 @@ trap finish EXIT
 "${as_root[@]}" PG_BUILD_ROOTFS="$rootfs" PG_NOIPC_BOOTSTRAP_ONLY=1 bash noipc/packaging/build-debs.sh
 df -h .
 args=(--trial --state "$state/update" --rootfs "$rootfs")
-if [[ ${CHECK_ONLY:-false} == true ]]; then args+=(--check); fi
+if [[ ${CHECK_ONLY:-false} == true ]]; then
+  args+=(--check)
+else
+  args+=(--stage "$RUNNER_TEMP/candidate")
+  if [[ $GITHUB_EVENT_NAME == schedule ]]; then args+=(--if-changed); fi
+fi
 "${as_root[@]}" python3 noipc/packaging/update.py "${args[@]}"
+if [[ -e $RUNNER_TEMP/candidate/refs.json ]]; then
+  (
+    cd "$RUNNER_TEMP/candidate"
+    git -C "$GITHUB_WORKSPACE" bundle verify "$PWD/source.bundle"
+    cd archive
+    sha256sum --strict -c SHA256SUMS >/dev/null
+    test ! -e dists/stable/InRelease
+    test ! -e dists/stable/Release.gpg
+    echo "release_hash=$(sha256sum dists/stable/Release | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+  )
+  RELEASE_HASH=$(sha256sum "$RUNNER_TEMP/candidate/archive/dists/stable/Release" | cut -d' ' -f1)
+  export RELEASE_HASH
+  python3 noipc/ci/publish.py "$RUNNER_TEMP/candidate"
+  echo 'staged=true' >> "$GITHUB_OUTPUT"
+fi

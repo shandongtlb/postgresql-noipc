@@ -25,7 +25,11 @@ parser.add_argument('--base-url', default='https://raw.githubusercontent.com/sha
 parser.add_argument('--keyring-version', default=manifest['archive_keyring_version'])
 parser.add_argument('--metapackage-version', default=manifest.get('metapackage_version', '18+293'))
 parser.add_argument('--trial', action='store_true', help='Use only an isolated CI test key and local source')
+parser.add_argument('--prepare-only', action='store_true',
+                    help='Stage a new archive using the pinned public key for isolated signing')
 args = parser.parse_args()
+if args.prepare_only and (args.trial or args.output.exists()):
+    parser.error('Staging requires a new output directory and the production public key')
 if args.trial:
     args.base_url = 'http://127.0.0.1:1/noipc-trial/'
 if args.metapackage_version != manifest['metapackage_version']:
@@ -37,8 +41,9 @@ keyhome = args.signing_home.resolve()
 if keyhome == repository or keyhome.is_relative_to(repository):
     raise SystemExit('The private signing-key directory must be outside the public repository')
 repository.mkdir(parents=True, exist_ok=True)
-keyhome.mkdir(parents=True, mode=0o700, exist_ok=True)
-keyhome.chmod(0o700)
+if not args.prepare_only:
+    keyhome.mkdir(parents=True, mode=0o700, exist_ok=True)
+    keyhome.chmod(0o700)
 gpg = ['gpg', '--homedir', str(keyhome), '--batch']
 if args.trial:
     if keyhome == (base / 'keys-private/apt').resolve() or not keyhome.name.startswith('noipc-test-'):
@@ -51,11 +56,17 @@ else:
         ['gpg', '--batch', '--with-colons', '--show-keys',
          str(base / 'packaging/postgresql-noipc-archive-keyring.asc')], text=True)
 fingerprint = next(line.split(':')[9] for line in public_listing.splitlines() if line.startswith('fpr:'))
-listed = subprocess.check_output(gpg + ['--with-colons', '--list-secret-keys', fingerprint], text=True)
-if not any(line.startswith('sec:') for line in listed.splitlines()):
-    raise SystemExit('Restore the existing archive private key; automatic key replacement is forbidden')
-public_key = subprocess.check_output(gpg + ['--export', fingerprint])
-public_ascii = subprocess.check_output(gpg + ['--armor', '--export', fingerprint])
+if args.prepare_only:
+    if fingerprint != '8404657F5B03D8A975D4572BD95D2C6AD8196DBD':
+        raise SystemExit('Unexpected APT signing identity')
+    public_ascii = (base / 'packaging/postgresql-noipc-archive-keyring.asc').read_bytes()
+    public_key = subprocess.check_output(['gpg','--batch','--dearmor'],input=public_ascii)
+else:
+    listed = subprocess.check_output(gpg + ['--with-colons', '--list-secret-keys', fingerprint], text=True)
+    if not any(line.startswith('sec:') for line in listed.splitlines()):
+        raise SystemExit('Restore the existing archive private key; automatic key replacement is forbidden')
+    public_key = subprocess.check_output(gpg + ['--export', fingerprint])
+    public_ascii = subprocess.check_output(gpg + ['--armor', '--export', fingerprint])
 (repository / 'postgresql-noipc-archive-keyring.gpg').write_bytes(public_key)
 (repository / 'postgresql-noipc-archive-keyring.asc').write_bytes(public_ascii)
 (repository / 'SIGNING-KEY-FINGERPRINT').write_text(fingerprint + '\n')
@@ -236,9 +247,10 @@ for label, algorithm in [('MD5Sum', 'md5'), ('SHA256', 'sha256'), ('SHA512', 'sh
         data = index.read_bytes()
         release += f' {hashlib.new(algorithm, data).hexdigest()} {len(data):16d} {index.relative_to(release_dir)}\n'
 (release_dir / 'Release').write_text(release)
-for mode, output in [('--clearsign', 'InRelease'), ('--detach-sign', 'Release.gpg')]:
-    subprocess.run(gpg + ['--yes', '--armor', '--local-user', fingerprint, '--digest-algo', 'SHA256',
-                         '--output', str(release_dir / output), mode, str(release_dir / 'Release')], check=True)
+if not args.prepare_only:
+    for mode, output in [('--clearsign', 'InRelease'), ('--detach-sign', 'Release.gpg')]:
+        subprocess.run(gpg + ['--yes', '--armor', '--local-user', fingerprint, '--digest-algo', 'SHA256',
+                             '--output', str(release_dir / output), mode, str(release_dir / 'Release')], check=True)
 
 readme = f'''# PostgreSQL NoIPC APT archive
 
@@ -287,4 +299,7 @@ for p in sorted(repository.rglob('*')):
 (repository / 'SHA256SUMS').write_text('\n'.join(checks) + '\n')
 print('APT archive:', repository)
 print('Public signing fingerprint:', fingerprint)
-print('Signing key remains local:', keyhome)
+if args.prepare_only:
+    print('Unsigned candidate only. Do not serve this directory.')
+else:
+    print('Signing key remains local:', keyhome)
