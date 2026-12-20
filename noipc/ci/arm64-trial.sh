@@ -29,8 +29,12 @@ finish() {
   df -h .
   if ((rc != 0)); then
     sudo find "$PWD/noipc/logs/packaging" "$state/update/worktree/noipc/logs/packaging" \
-        "$state/update/tests" "$state/update/worktree/noipc/verification" \
-        -maxdepth 1 -type f -name '*.log' -print -exec tail -n 20 {} \; 2>/dev/null
+        "$state/update/tests" \
+        -maxdepth 1 -type f -name '*.log' -print -exec tail -n 45 {} \; 2>/dev/null
+    for log in apt-policy apt-install-guard source-version-tests apt-dist-upgrade; do
+      file="$state/update/worktree/noipc/verification/$log.log"
+      if sudo test "$file" -nt "$state/update/run.lock"; then sudo tail -n 40 "$file"; fi
+    done
   fi
   if sudo test -f "$state/update/last-run.json"; then
     sudo cat "$state/update/last-run.json" | tee -a "$GITHUB_STEP_SUMMARY"

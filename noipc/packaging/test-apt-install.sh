@@ -18,11 +18,28 @@ apt-get -y --no-install-recommends install /tmp/postgresql-noipc-keyring.deb ssl
 /usr/lib/postgresql-noipc/configure-source --url "$PG_APT_TEST_URI"
 apt-get update
 passed 'APT verifies the signed archive with a scoped Signed-By keyring'
-apt-cache policy postgresql-18
-apt -y dist-upgrade
+export LC_ALL=C
+apt-cache policy postgresql-18 libpq5
+candidate=$(apt-cache policy libpq5 | awk '/Candidate:/{print $2}')
+[[ $candidate == 18.*+noipc* ]]
+if dpkg --compare-versions "$stock_libpq_version" gt "$candidate"; then
+  # Only the disposable Kali fixture may test this transition. No blanket
+  # downgrade permission for dist-upgrade or production installs.
+  [[ $stock_libpq_version == 19.* && $PG_APT_TEST_URI == http://127.0.0.1:* ]]
+  plan=$(apt-get -s --no-remove --no-install-recommends install "libpq5=$candidate")
+  printf '%s\n' "$plan"
+  changes=$(awk '/^(Inst|Remv|Purg) /{print $1, $2}' <<<"$plan")
+  [[ $changes == 'Inst libpq5' || $changes == 'Inst libpq5:arm64' ]]
+  apt-get -y --no-remove --no-install-recommends --allow-downgrades install "libpq5=$candidate"
+  transition='isolated Kali transition from libpq5 19 to the exact NoIPC 18 build without removals'
+else
+  dpkg --compare-versions "$candidate" gt "$stock_libpq_version"
+  transition='plain apt dist-upgrade replaces the installed stock libpq5 with a newer NoIPC package revision'
+fi
+apt -y --no-remove dist-upgrade
 [[ $(dpkg-query -W -f='${Postgresql-Noipc}' libpq5) == yes ]]
-dpkg --compare-versions "$(dpkg-query -W -f='${Version}' libpq5)" gt "$stock_libpq_version"
-passed 'plain apt dist-upgrade replaces the installed stock libpq5 with a newer NoIPC package revision'
+[[ $(dpkg-query -W -f='${Version}' libpq5) == "$candidate" ]]
+passed "$transition"
 apt-get -y --no-install-recommends install postgresql postgresql-client postgresql-18-jit \
   postgresql-plperl-18 postgresql-plpython3-18 postgresql-pltcl-18 \
   libecpg-compat3 libecpg-dev libecpg6 libpgtypes3 libpq-dev libpq-oauth postgresql-server-dev-18
