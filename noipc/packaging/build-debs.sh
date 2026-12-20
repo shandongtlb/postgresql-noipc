@@ -15,7 +15,7 @@ fi
 for PG_TOOL in mmdebstrap gpg dpkg-source curl chroot mountpoint; do
   command -v "$PG_TOOL" >/dev/null || { echo "Missing build tool: $PG_TOOL" >&2; exit 1; }
 done
-mkdir -p "$PG_CACHE" "$PG_LOGS" "$PG_OUTPUT"
+mkdir -p "$PG_CACHE" "$PG_LOGS" "$PG_OUTPUT" "$(dirname "$PG_ROOTFS")"
 exec 9>"$PG_ROOTFS.lock"
 flock -n 9 || { echo 'Another package build holds this rootfs.' >&2; exit 1; }
 if [[ ! -e $PG_ROOTFS/.noipc-kali-rootfs ]]; then
@@ -31,6 +31,9 @@ if [[ ! -e $PG_ROOTFS/.noipc-kali-rootfs ]]; then
     kali-rolling "$PG_ROOTFS" 'deb https://http.kali.org/kali kali-rolling main' \
     > "$PG_LOGS/bootstrap-arm64.log" 2>&1
   printf 'kali-rolling arm64\n' > "$PG_ROOTFS/.noipc-kali-rootfs"
+fi
+if [[ ${PG_NOIPC_BOOTSTRAP_ONLY:-0} == 1 ]]; then
+  exit 0
 fi
 install -d "$PG_ROOTFS/build"
 if [[ ${PG_NOIPC_FRESH_SOURCE:-0} == 1 ]]; then

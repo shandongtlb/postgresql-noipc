@@ -31,7 +31,8 @@ functional_files = {
 # Project maintenance documentation is outside the upstream source recipe.
 changed = set(subprocess.check_output(
     ['git', 'diff', '--name-only', 'REL_' + manifest['upstream_version'].replace('.', '_'), '--', '.',
-     ':(exclude)noipc/**', ':(exclude).github/README.md', ':(exclude)AGENTS.md'],
+     ':(exclude)noipc/**', ':(exclude).github/README.md',
+     ':(exclude).github/workflows/noipc-arm64.yml', ':(exclude)AGENTS.md'],
     cwd=base.parent, text=True).splitlines())
 if changed - functional_files:
     raise SystemExit('Update the pinned Debian packaging recipe for these source changes: '

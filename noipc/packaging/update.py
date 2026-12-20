@@ -13,6 +13,7 @@ import signal
 import subprocess
 import sys
 import time
+import tempfile
 from versions import package_versions
 
 CORE=('src/backend/port/sysv_shmem.c','src/backend/utils/init/miscinit.c',
@@ -101,6 +102,24 @@ def publish(repo,archive,state,expected_main,expected_apt):
          'HEAD:refs/heads/main','refs/noipc/apt-candidate:refs/heads/apt'])
     return apt_commit
 
+def require_release_key(keys):
+    expected_key='8404657F5B03D8A975D4572BD95D2C6AD8196DBD'
+    listed=output(['gpg','--homedir',keys,'--batch','--with-colons','--list-secret-keys',expected_key])
+    if not any(line.startswith('fpr:') and line.split(':')[9]==expected_key for line in listed.splitlines()):
+        raise RuntimeError('Existing archive signing key is missing; automatic key replacement is forbidden')
+
+def trial_sign(archive, create_archive):
+    # A test identity only lives for the duration of APT index generation.
+    with tempfile.TemporaryDirectory(prefix='noipc-test-') as home:
+        gpg=['gpg','--homedir',home,'--batch']
+        try:
+            run(gpg+['--pinentry-mode','loopback','--passphrase','','--quick-generate-key',
+                     'NoIPC CI TEST ONLY <test@example.invalid>','ed25519','sign','1d'])
+            create_archive(Path(home), ['--trial'])
+            run(gpg+['--verify', archive/'dists/stable/InRelease'])
+        finally:
+            subprocess.run(['gpgconf','--homedir',home,'--kill','gpg-agent'],check=False)
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--repo',type=Path,default=Path(__file__).resolve().parents[2])
@@ -109,8 +128,17 @@ def main():
     parser.add_argument('--signing-home',type=Path)
     parser.add_argument('--check',action='store_true')
     parser.add_argument('--rebuild',action='store_true')
+    parser.add_argument('--trial',action='store_true',
+                        help='Build and test local HEAD using an ephemeral key, never commit or push')
     args=parser.parse_args()
     repo=args.repo.resolve();state=args.state.resolve()
+    if args.trial:
+        if args.signing_home or args.rebuild or args.rootfs is None:
+            parser.error('--trial needs a separate --rootfs and rejects --signing-home or --rebuild')
+        if state == Path('/var/lib/postgresql-noipc-update').resolve() or state.exists():
+            parser.error('--trial needs a new, non-production --state directory')
+        if args.rootfs.resolve() == (repo/'noipc/build/packaging/kali-arm64-rootfs').resolve():
+            parser.error('Use a disposable trial rootfs')
     if os.geteuid()!=0: raise RuntimeError('Run on the root-enabled build machine')
     state.mkdir(parents=True,exist_ok=True)
     marker=state/'.noipc-update-state'
@@ -119,6 +147,7 @@ def main():
     lock=(state/'run.lock').open('w')
     try: fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
     except BlockingIOError:
+        lock.close()
         print('An update is already running');return
     status={'started':datetime.now(timezone.utc).isoformat(),'status':'running'}
     def save():
@@ -127,13 +156,12 @@ def main():
     try:
         root=args.rootfs or repo/'noipc/build/packaging/kali-arm64-rootfs'
         keys=args.signing_home or repo/'noipc/keys-private/apt'
-        expected_key='8404657F5B03D8A975D4572BD95D2C6AD8196DBD'
-        listed=output(['gpg','--homedir',keys,'--batch','--with-colons','--list-secret-keys',expected_key])
-        if not any(line.startswith('fpr:') and line.split(':')[9]==expected_key for line in listed.splitlines()):
-            raise RuntimeError('Existing archive signing key is missing; automatic key replacement is forbidden')
-        run(['git','-C',repo,'fetch','origin','main'])
-        start=output(['git','-C',repo,'rev-parse','origin/main'])
-        apt_ref=output(['git','-C',repo,'ls-remote','--heads','origin','apt']).split()[0]
+        if args.trial:
+            start=output(['git','-C',repo,'rev-parse','HEAD'])
+        else:
+            run(['git','-C',repo,'fetch','origin','main'])
+            start=output(['git','-C',repo,'rev-parse','origin/main'])
+            apt_ref=output(['git','-C',repo,'ls-remote','--heads','origin','apt']).split()[0]
         run(['git','-C',repo,'fetch','upstream','+refs/heads/REL_18_STABLE:refs/remotes/upstream/REL_18_STABLE'])
         manifest=json.loads(output(['git','-C',repo,'show',f'{start}:noipc/packaging/manifest.json']))
         previous=json.loads(output(['git','-C',repo,'show',f'{start}:noipc/packaging/published.json']))
@@ -148,8 +176,10 @@ def main():
         current_fingerprint=fingerprint(work)
         changed=args.rebuild or official['debian_version']!=manifest['debian_version'] or official['files']!=manifest['files'] or official['binary_version']!=manifest.get('binary_version',manifest['debian_version']) or official['metapackage_version']!=manifest['metapackage_version'] or official['official_binary_sha256']!=manifest.get('official_binary_sha256') or current_fingerprint!=previous['recipe_fingerprint']
         status.update(official_version=official['debian_version'],upstream_release=tag,update_available=bool(changed))
-        if args.check or not changed:
+        if args.check or not (changed or args.trial):
             status['status']='update-available' if changed else 'up-to-date';save();print(json.dumps(status,indent=2));return
+        if not args.trial:
+            require_release_key(keys)
         if subprocess.run(['dpkg','--compare-versions',official['binary_version'],'lt',manifest.get('binary_version',manifest['debian_version'])]).returncode==0:
             raise RuntimeError('Refusing an upstream archive rollback')
         run(['git','-C',work,'merge','--no-edit',tag])
@@ -176,11 +206,14 @@ def main():
         run(['bash',work/'noipc/packaging/build-debs.sh'],env=env)
         archive=state/'repository'
         if archive.exists(): shutil.rmtree(archive)
-        def create_archive():
+        def create_archive(signing_home, extra):
             run(['python3',work/'noipc/packaging/create-apt-repository.py','--packages',artifacts,
-                 '--output',archive,'--signing-home',keys,'--metapackage-version',meta,
-                 '--keyring-version',keyring_version])
-        create_archive()
+                 '--output',archive,'--signing-home',signing_home,'--metapackage-version',meta,
+                 '--keyring-version',keyring_version,*extra])
+        if args.trial:
+            trial_sign(archive,create_archive)
+        else:
+            create_archive(keys,[])
         bootstrap=archive/'postgresql-noipc-archive-keyring_all.deb'
         for test in ('test-apt-policy.py','test-install-guard.py','test-source-versions.py'):
             command=['python3',work/'noipc/packaging'/test]
@@ -207,6 +240,11 @@ def main():
             text=(state/'tests'/filename).read_text()
             (work/'noipc/verification'/filename).write_text('\n'.join(
                 line for line in text.splitlines() if line.startswith(('PASS:','ALL ','All ')))+'\n')
+        if args.trial:
+            status.update(status='trial-passed',version=versions['binary'],tests=tests)
+            save()
+            print(json.dumps(status,indent=2))
+            return
         new={'debian_version':manifest['debian_version'],'binary_version':manifest['binary_version'],'metapackage_version':meta,
              'noipc_revision':revision,'noipc_version':versions['source'],
              'noipc_binary_version':versions['binary'],'noipc_metapackage_version':versions['meta'],
@@ -231,6 +269,8 @@ def main():
         status['status']='published';save()
     except Exception as error:
         status.update(status='failed',error=str(error));save();raise
+    finally:
+        lock.close()
 
 if __name__=='__main__':
     def stopped(signum, frame):

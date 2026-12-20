@@ -67,8 +67,8 @@ journalctl -u postgresql-noipc-update.service -n 100 --no-pager
 ## 更新与发布规则
 
 现有自动化在**本机构建机**运行，每日 03:30 UTC 起随机延迟最多 15 分钟。
-目前没有 GitHub Actions 发布流程；用户此前决定暂不迁移，不要顺手新建 workflow
-或停用现有 timer。构建机不远程给手机安装更新。
+GitHub Actions 的 noipc-arm64.yml 只在试编译分支推送或手动触发时验证，不接触正式私钥，
+不发布，也不替代原 timer。试编译须使用独立的构建根和状态目录。构建机不远程给手机安装更新。
 
 统一入口是 `noipc/packaging/update.py`：
 

@@ -24,7 +24,10 @@ parser.add_argument('--signing-home', type=Path, default=base / 'keys-private/ap
 parser.add_argument('--base-url', default='https://raw.githubusercontent.com/shandongtlb/postgresql-noipc/apt/')
 parser.add_argument('--keyring-version', default=manifest['archive_keyring_version'])
 parser.add_argument('--metapackage-version', default=manifest.get('metapackage_version', '18+293'))
+parser.add_argument('--trial', action='store_true', help='Use only an isolated CI test key and local source')
 args = parser.parse_args()
+if args.trial:
+    args.base_url = 'http://127.0.0.1:1/noipc-trial/'
 if args.metapackage_version != manifest['metapackage_version']:
     raise SystemExit('Official metapackage version must match the build manifest')
 if args.keyring_version != manifest['archive_keyring_version']:
@@ -37,9 +40,16 @@ repository.mkdir(parents=True, exist_ok=True)
 keyhome.mkdir(parents=True, mode=0o700, exist_ok=True)
 keyhome.chmod(0o700)
 gpg = ['gpg', '--homedir', str(keyhome), '--batch']
-public_listing = subprocess.check_output(
-    ['gpg', '--batch', '--with-colons', '--show-keys',
-     str(base / 'packaging/postgresql-noipc-archive-keyring.asc')], text=True)
+if args.trial:
+    if keyhome == (base / 'keys-private/apt').resolve() or not keyhome.name.startswith('noipc-test-'):
+        raise SystemExit('An isolated trial keyring is required')
+    public_listing = subprocess.check_output(gpg + ['--with-colons', '--list-keys'], text=True)
+    if public_listing.count('pub:') != 1 or 'NoIPC CI TEST ONLY <test@example.invalid>' not in public_listing:
+        raise SystemExit('Invalid trial keyring')
+else:
+    public_listing = subprocess.check_output(
+        ['gpg', '--batch', '--with-colons', '--show-keys',
+         str(base / 'packaging/postgresql-noipc-archive-keyring.asc')], text=True)
 fingerprint = next(line.split(':')[9] for line in public_listing.splitlines() if line.startswith('fpr:'))
 listed = subprocess.check_output(gpg + ['--with-colons', '--list-secret-keys', fingerprint], text=True)
 if not any(line.startswith('sec:') for line in listed.splitlines()):

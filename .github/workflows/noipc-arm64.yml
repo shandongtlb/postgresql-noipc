@@ -1,0 +1,32 @@
+name: NoIPC ARM64 trial
+on:
+  push:
+    branches: [ci/noipc-arm64]
+  workflow_dispatch:
+    inputs:
+      check_only:
+        type: boolean
+        description: Check signed Kali indices without building
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: noipc-arm64-trial
+  cancel-in-progress: false
+jobs:
+  trial:
+    if: github.repository == 'shandongtlb/postgresql-noipc'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 300
+    steps:
+      - name: Fetch exact source commit without persisting credentials
+        run: |
+          git init -q
+          git remote add origin https://github.com/shandongtlb/postgresql-noipc.git
+          git fetch --no-tags origin "$GITHUB_SHA"
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Test on native ARM64 without release credentials
+        env:
+          CHECK_ONLY: ${{ inputs.check_only }}
+        run: bash noipc/ci/arm64-trial.sh

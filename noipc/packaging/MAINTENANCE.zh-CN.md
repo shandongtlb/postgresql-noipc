@@ -162,6 +162,23 @@ systemctl disable --now postgresql-noipc-update.timer
 
 该命令不终止已经运行的构建。需要同时停止正在运行的任务时，另行执行 `systemctl stop postgresql-noipc-update.service`；未完成的构建不会发布，下次任务会重建隔离 worktree。
 
+## GitHub Actions 原生 ARM64 试编译
+
+向 `ci/noipc-arm64` 推送会运行 `.github/workflows/noipc-arm64.yml`。
+如工作流已进入默认分支，也可手动运行。试编译从触发提交开始，检查 Kali 的签名索引，
+合并对应正式标签，构建并执行 APT、ELF、崩溃恢复及 systemd 禁用 IPC 测试。
+手动选 `check_only` 时在版本检查后结束。新建的测试根不含上次安装的数据库。
+只有 `trial-passed` 表示本次完整试编译和测试成功，不能据此判断已发布或已通过手机实测。
+
+试编译不读取正式密钥。临时测试密钥仅用于虚拟机内的回环 APT 源，
+生成签名后立即清理。运行日志中可检查各环节的磁盘占用。
+工作流不上传密钥、安装包或软件源，不写入远端。正式发布仍由原构建机负责。
+
+在原机使用 `sudo bash noipc/ci/check-signing-key.sh` 可按公开指纹检查本地密钥记录。
+有自定义 GnuPG 主目录时，将目录作为唯一参数。未确认本地私钥不代表密钥已丢失，
+也可能是权限、硬件令牌或目录不同。不要上传私钥或将其写进日志。
+正式切换前保留原机和备份，确认既有签名及客户端升级兼容性，并避免两个发布任务同时运行。
+
 ## 迁移或重建构建机
 
 需要可运行 systemd/systemd-nspawn 的 root Linux 构建机。x86_64 通过 QEMU/binfmt 运行 arm64 构建和 PostgreSQL；测试控制器使用宿主原生 systemd，PostgreSQL 单元保持发行版原样。原生 arm64 主机不需要该 QEMU 控制器兼容措施。
