@@ -24,6 +24,22 @@ def run(argv,**kw):
     print('+ '+' '.join(map(str,argv)),flush=True)
     return subprocess.run(list(map(str,argv)),check=True,**kw)
 
+def fetch_upstream(repo, *refs):
+    # Limit retries to read-only upstream fetches. Never retry a publish or
+    # bypass the release tag, ancestry and archive checks on failure.
+    command = ['git', '-C', repo, 'fetch', '--no-tags', 'upstream', *refs]
+    delays = (5, 20)
+    for attempt in range(len(delays) + 1):
+        try:
+            run(command)
+            return
+        except subprocess.CalledProcessError as exc:
+            if attempt == len(delays) or exc.returncode != 128:
+                raise
+            delay = delays[attempt]
+            print(f'Upstream fetch failed. Retrying in {delay}s.', flush=True)
+            time.sleep(delay)
+
 def output(argv,**kw):
     return subprocess.check_output(list(map(str,argv)),text=True,**kw).strip()
 
@@ -170,13 +186,13 @@ def main():
             run(['git','-C',repo,'fetch','origin','main'])
             start=output(['git','-C',repo,'rev-parse','origin/main'])
             apt_ref=output(['git','-C',repo,'ls-remote','--heads','origin','apt']).split()[0]
-        run(['git','-C',repo,'fetch','upstream','+refs/heads/REL_18_STABLE:refs/remotes/upstream/REL_18_STABLE'])
+        fetch_upstream(repo, '+refs/heads/REL_18_STABLE:refs/remotes/upstream/REL_18_STABLE')
         manifest=json.loads(output(['git','-C',repo,'show',f'{start}:noipc/packaging/manifest.json']))
         previous=json.loads(output(['git','-C',repo,'show',f'{start}:noipc/packaging/published.json']))
         official=discover(root)
         tag='REL_'+official['upstream_version'].replace('.','_')
         if subprocess.run(['git','-C',repo,'rev-parse','--verify',f'refs/tags/{tag}'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode:
-            run(['git','-C',repo,'fetch','upstream','tag',tag])
+            fetch_upstream(repo, 'tag', tag)
         run(['git','-C',repo,'merge-base','--is-ancestor',tag,'upstream/REL_18_STABLE'])
         work=state/'worktree'
         if work.exists(): run(['git','-C',repo,'worktree','remove','--force',work])

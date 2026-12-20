@@ -12,6 +12,23 @@ sys.path.insert(0, str(packaging))
 import update
 
 class TrialTests(unittest.TestCase):
+    def test_retry_only_upstream_fetch(self):
+        failed = subprocess.CalledProcessError(128, 'git fetch')
+        with patch.object(update, 'run', side_effect=[failed, None]) as run, patch.object(update.time, 'sleep') as sleep:
+            update.fetch_upstream('/repo', 'tag', 'REL_18_7')
+            expected = ['git', '-C', '/repo', 'fetch', '--no-tags', 'upstream', 'tag', 'REL_18_7']
+            self.assertEqual([args.args[0] for args in run.call_args_list], [expected, expected])
+            sleep.assert_called_once_with(5)
+        with patch.object(update, 'run', side_effect=failed) as run, patch.object(update.time, 'sleep') as sleep:
+            with self.assertRaises(subprocess.CalledProcessError):
+                update.fetch_upstream('/repo', 'REL_18_STABLE')
+            self.assertEqual(run.call_count, 3)
+            self.assertEqual([args.args[0] for args in sleep.call_args_list], [5, 20])
+        with patch.object(update, 'run', side_effect=subprocess.CalledProcessError(1, 'git fetch')) as run:
+            with self.assertRaises(subprocess.CalledProcessError):
+                update.fetch_upstream('/repo', 'REL_18_STABLE')
+            run.assert_called_once()
+
     def test_isolated_signer(self):
         with tempfile.TemporaryDirectory() as tmp:
             archive = Path(tmp)
