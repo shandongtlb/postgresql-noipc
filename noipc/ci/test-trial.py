@@ -12,6 +12,33 @@ sys.path.insert(0, str(packaging))
 import update
 
 class TrialTests(unittest.TestCase):
+    def test_mode(self):
+        for event, branch, auto, requested, expected in [
+            ('schedule', 'main', '', '', 'check'),
+            ('schedule', 'main', 'false', '', 'check'),
+            ('schedule', 'main', 'true', '', 'publish'),
+            ('schedule', 'other', 'true', '', 'check'),
+            ('push', 'main', 'true', '', 'check'),
+            ('push', 'ci/noipc-arm64', 'true', '', 'trial'),
+            ('workflow_dispatch', 'main', 'true', 'check', 'check'),
+            ('workflow_dispatch', 'main', 'true', 'trial', 'trial'),
+            ('workflow_dispatch', 'main', '', 'publish', 'publish'),
+            ('workflow_dispatch', 'other', 'true', 'publish', None),
+            ('workflow_dispatch', 'main', 'true', 'invalid', None),
+        ]:
+            with self.subTest(event=event, branch=branch, auto=auto, requested=requested), tempfile.TemporaryDirectory() as tmp:
+                output = Path(tmp)/'output'
+                env = dict(GITHUB_EVENT_NAME=event, GITHUB_REF='refs/heads/'+branch,
+                           AUTO_PUBLISH=auto, REQUESTED_MODE=requested,
+                           GITHUB_OUTPUT=str(output), GITHUB_STEP_SUMMARY=tmp+'/summary')
+                run = subprocess.run(['bash', Path(__file__).with_name('mode.sh')], env=env, capture_output=True)
+                if expected is None:
+                    self.assertNotEqual(run.returncode, 0)
+                    self.assertFalse(output.exists())
+                else:
+                    self.assertEqual(run.returncode, 0, run.stderr)
+                    self.assertEqual(output.read_text().strip(), 'mode='+expected)
+
     def test_upstream_recovery(self):
         failed = subprocess.CalledProcessError(128, 'git fetch')
         branch = 'refs/heads/REL_18_STABLE'

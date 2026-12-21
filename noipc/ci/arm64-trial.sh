@@ -11,7 +11,7 @@ git config user.email 'noipc-trial@example.invalid'
 git remote add upstream https://git.postgresql.org/git/postgresql.git
 df -h .
 sudo apt-get -o Acquire::Retries=3 update
-sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends install \
+sudo env DEBIAN_FRONTEND=noninteractive apt-get -o Acquire::Retries=3 -y --no-install-recommends install \
   mmdebstrap build-essential binutils dpkg-dev devscripts debhelper dh-exec \
   apt-utils gnupg curl ca-certificates bzip2 xz-utils rsync systemd-container \
   util-linux git python3 fakeroot
@@ -43,6 +43,8 @@ finish() {
 }
 trap finish EXIT
 "${as_root[@]}" PG_BUILD_ROOTFS="$rootfs" PG_NOIPC_BOOTSTRAP_ONLY=1 bash noipc/packaging/build-debs.sh
+# The disposable Kali root has its own APT configuration.
+echo 'Acquire::Retries "3";' | sudo tee "$rootfs/etc/apt/apt.conf.d/80-noipc-retries" >/dev/null
 df -h .
 args=(--trial --state "$state/update" --rootfs "$rootfs")
 if [[ ${CHECK_ONLY:-false} == true ]]; then
@@ -52,7 +54,16 @@ else
   if [[ $GITHUB_EVENT_NAME == schedule ]]; then args+=(--if-changed); fi
 fi
 "${as_root[@]}" python3 noipc/packaging/update.py "${args[@]}"
-if [[ -e $RUNNER_TEMP/candidate/refs.json ]]; then
+# Do not report an interrupted check as a successful no-op.
+result=$(sudo python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["status"])' "$state/update/last-run.json")
+echo "NoIPC result=$result" | tee -a "$GITHUB_STEP_SUMMARY"
+if [[ ${CHECK_ONLY:-false} == true ]]; then
+  [[ $result == up-to-date || $result == update-available ]]
+  [[ ! -e $RUNNER_TEMP/candidate/refs.json ]]
+  exit 0
+fi
+if [[ $result == up-to-date && $GITHUB_EVENT_NAME == schedule ]]; then exit 0; fi
+if [[ $result == trial-passed && -f $RUNNER_TEMP/candidate/refs.json ]]; then
   (
     cd "$RUNNER_TEMP/candidate"
     git -C "$GITHUB_WORKSPACE" bundle verify "$PWD/source.bundle"
@@ -66,4 +77,7 @@ if [[ -e $RUNNER_TEMP/candidate/refs.json ]]; then
   export RELEASE_HASH
   python3 noipc/ci/publish.py "$RUNNER_TEMP/candidate"
   echo 'staged=true' >> "$GITHUB_OUTPUT"
+else
+  echo '::error::Incomplete trial or missing handoff'
+  exit 1
 fi

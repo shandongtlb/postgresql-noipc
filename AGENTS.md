@@ -69,7 +69,8 @@ journalctl -u postgresql-noipc-update.service -n 100 --no-pager
 ## 更新与发布规则
 
 本机 timer 的计划是每日 03:30 UTC 起随机延迟最多 15 分钟。GitHub Actions
-的 noipc-arm64.yml 支持试编译和正式发布。先确认哪一端在发布，禁止两边同时调度。
+的 noipc-arm64.yml 每日 03:33 UTC 在 main 检查更新。关闭自动发布仍会检查。
+推送 main 只检查，不签名、不发布。先确认哪一端在发布，禁止两端同时发布。
 试编译分支推送和默认的手动运行只使用一次性测试密钥。正式签名仅限 main 上的
 publish 模式或启用 NOIPC_AUTO_PUBLISH 后的每日任务。签名环境 noipc-release 必须
 只允许 main。切换、退回、原机检查和密钥配置见维护手册，不能在聊天或日志中接收密钥。

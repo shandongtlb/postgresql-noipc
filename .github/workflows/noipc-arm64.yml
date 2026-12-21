@@ -1,7 +1,7 @@
 name: NoIPC ARM64
 on:
   push:
-    branches: [ci/noipc-arm64]
+    branches: [main, ci/noipc-arm64]
   workflow_dispatch:
     inputs:
       mode:
@@ -20,31 +20,38 @@ concurrency:
   cancel-in-progress: false
 jobs:
   build:
-    if: github.repository == 'shandongtlb/postgresql-noipc' && (github.event_name != 'schedule' || vars.NOIPC_AUTO_PUBLISH == 'true')
+    if: github.repository == 'shandongtlb/postgresql-noipc'
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 300
     outputs:
       staged: ${{ steps.test.outputs.staged }}
       release_hash: ${{ steps.test.outputs.release_hash }}
-      release: ${{ steps.intent.outputs.release }}
+      mode: ${{ steps.intent.outputs.mode }}
     steps:
       - name: Fetch the exact commit without storing credentials
         run: |
           git init -q
           git remote add origin https://github.com/shandongtlb/postgresql-noipc.git
-          git fetch --no-tags origin "$GITHUB_SHA"
+          for delay in 0 5 15; do
+            sleep "$delay"
+            if git fetch --no-tags origin "$GITHUB_SHA"; then break; fi
+            if [[ $delay == 15 ]]; then exit 1; fi
+          done
           git checkout --detach FETCH_HEAD
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-      - id: intent
-        if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.mode == 'publish'))
-        run: echo 'release=true' >> "$GITHUB_OUTPUT"
+      - name: Select check, trial or publish
+        id: intent
+        env:
+          REQUESTED_MODE: ${{ inputs.mode }}
+          AUTO_PUBLISH: ${{ vars.NOIPC_AUTO_PUBLISH }}
+        run: bash noipc/ci/mode.sh
       - name: Build and test without production credentials
         id: test
         env:
-          CHECK_ONLY: ${{ inputs.mode == 'check' }}
+          CHECK_ONLY: ${{ steps.intent.outputs.mode == 'check' }}
         run: bash noipc/ci/arm64-trial.sh
       - name: Save the verified candidate
-        if: steps.intent.outputs.release == 'true' && steps.test.outputs.staged == 'true'
+        if: steps.intent.outputs.mode == 'publish' && steps.test.outputs.staged == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: noipc-candidate
@@ -52,7 +59,7 @@ jobs:
           if-no-files-found: error
           retention-days: 2
       - name: Send only the Release metadata to the isolated signer
-        if: steps.intent.outputs.release == 'true' && steps.test.outputs.staged == 'true'
+        if: steps.intent.outputs.mode == 'publish' && steps.test.outputs.staged == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: noipc-metadata
@@ -61,7 +68,7 @@ jobs:
           retention-days: 2
   sign:
     needs: build
-    if: github.repository == 'shandongtlb/postgresql-noipc' && github.ref == 'refs/heads/main' && needs.build.outputs.release == 'true' && needs.build.outputs.staged == 'true'
+    if: github.repository == 'shandongtlb/postgresql-noipc' && github.ref == 'refs/heads/main' && needs.build.outputs.mode == 'publish' && needs.build.outputs.staged == 'true'
     environment: noipc-release
     permissions:
       contents: read
@@ -117,11 +124,15 @@ jobs:
         run: |
           git init -q
           git remote add origin https://github.com/shandongtlb/postgresql-noipc.git
-          git fetch --no-tags origin refs/heads/main
+          for delay in 0 5 15; do
+            sleep "$delay"
+            if git fetch --no-tags origin refs/heads/main; then break; fi
+            if [[ $delay == 15 ]]; then exit 1; fi
+          done
           test "$(git rev-parse FETCH_HEAD)" = "$GITHUB_SHA"
           git checkout --detach FETCH_HEAD
-          sudo apt-get update
-          sudo apt-get -y install apt-utils rsync gnupg
+          sudo apt-get -o Acquire::Retries=3 update
+          sudo apt-get -o Acquire::Retries=3 -y install apt-utils rsync gnupg
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: noipc-candidate

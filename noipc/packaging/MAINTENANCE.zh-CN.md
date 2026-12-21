@@ -164,7 +164,7 @@ systemctl disable --now postgresql-noipc-update.timer
 
 ## GitHub Actions 原生 ARM64 构建与迁移
 
-推送到 `ci/noipc-arm64` 时只试编译。工作流进入默认分支后，手动执行
+推送到 `ci/noipc-arm64` 时只试编译。推送到 main 时只检查，不签名或发布。工作流进入默认分支后，手动执行
 [NoIPC ARM64](https://github.com/shandongtlb/postgresql-noipc/actions/workflows/noipc-arm64.yml)
 可选以下模式。
 
@@ -198,7 +198,10 @@ systemctl disable --now postgresql-noipc-update.timer
    暂停原机 timer 并确认 service 已结束。先手动运行一次 main 的 publish。
    核对 main 的 published.json、apt 的签名和手机上 `apt update`、`apt-cache policy postgresql-18`。
 4. 首发成功后用 `gh variable set NOIPC_AUTO_PUBLISH --repo shandongtlb/postgresql-noipc --body true`
-   打开每日 03:33 UTC 检查。也可在 GitHub 的 Settings → Secrets and variables → Actions → Variables 添加同名仓库变量。未设或非 true 时计划任务跳过。上游和配方没变化时仅检查。
+   允许每日 03:33 UTC（北京时间 11:33）的检查在发现变化时自动发布。也可在 GitHub 的 Settings → Secrets and variables → Actions → Variables 添加同名仓库变量。
+   未设或非 `true` 时仍执行只读检查。有更新时报告 `update-available`，不会生成候选包。未变化时报告 `up-to-date`。
+   运行摘要中的 `scheduled_publish=on/off` 表示自动发布是否开启，`mode` 表示本次实际模式。
+   Git 拉取失败最多再试两次，宿主和临时 Kali 环境的 APT 下载设置三次重试。签名和发布写入不重试。
    退回原机时先将变量改为 false，等待在途任务结束，让原机快进到最新 main 并验证密钥，再恢复 timer。
 
 Kali 某些快照已自带 libpq5 19，而本项目提供的是 18 系列。
